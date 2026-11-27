@@ -49,6 +49,11 @@ presec_cell_t make_cell(const plmn_identity& plmn, tac_t tac, nr_cell_identity n
 /// Hex string of a byte buffer (for logging public values only, never keys).
 std::string to_hex(const uint8_t* data, size_t len);
 
+/// T9: negative-test hooks: "rrc_reject" (answer RRCSetupRequest with RRCReject), "strip_release_protection"
+/// (send the pre-AS RRCRelease unprotected). Comma list; unknown names -> false.
+bool set_test_hooks(const std::string& list, std::string& err);
+bool test_hook(const char* name);
+
 /// T8: enable PRESEC_TS lines (independent of enabled) and crypto timing.
 void set_measure(bool on);
 bool measure();

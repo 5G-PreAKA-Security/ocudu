@@ -3,6 +3,8 @@
 #include "presec_gnb.h"
 #include "ocudu/ocudulog/ocudulog.h"
 #include <atomic>
+#include <set>
+#include <sstream>
 
 using namespace ocudu;
 
@@ -88,4 +90,31 @@ void presec::ts(const char* event, unsigned key, size_t bytes)
   }
   static ocudulog::basic_logger& log = ocudulog::fetch_basic_logger("RRC");
   log.info("PRESEC_TS gNB {} {} {:#x} {}", event, presec_monotonic_ns(), key, bytes);
+}
+
+static std::set<std::string> g_presec_hooks;
+
+bool presec::set_test_hooks(const std::string& list, std::string& err)
+{
+  static const std::set<std::string> known = {"rrc_reject", "strip_release_protection"};
+  g_presec_hooks.clear();
+  std::stringstream ss(list);
+  std::string       h;
+  while (std::getline(ss, h, ',')) {
+    if (h.empty()) {
+      continue;
+    }
+    if (known.count(h) == 0) {
+      err = "unknown presec.test_hook '" + h + "'";
+      g_presec_hooks.clear();
+      return false;
+    }
+    g_presec_hooks.insert(h);
+  }
+  return true;
+}
+
+bool presec::test_hook(const char* name)
+{
+  return !g_presec_hooks.empty() && g_presec_hooks.count(name) != 0;
 }

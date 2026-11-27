@@ -1042,7 +1042,9 @@ rrc_ue_impl::get_rrc_ue_release_context(bool                                    
       }
 
       // presec D10: RRCRelease before AS security: Tag_RRCRel (KpreAS) or Sig_RRCRel
-      if (presec::enabled() && presec_rrc::rrc_release_protection_required(context)) {
+      if (presec::test_hook("strip_release_protection")) {
+        logger.log_warning("PRESEC TEST_HOOK strip_release_protection: RRCRelease sent unprotected");
+      } else if (presec::enabled() && presec_rrc::rrc_release_protection_required(context)) {
         std::string presec_err;
         if (presec_rrc::protect_rrc_release(context, dl_dcch_msg, presec_err)) {
           logger.log_info("PRESEC REJECT_PROTECT OK RRCRelease ({})",

@@ -318,6 +318,14 @@ int main(int argc, char** argv)
       report_error("PRESEC INIT FAIL {}\n", presec_err);
     }
     presec::set_measure(gnb_cfg.presec_cfg.measure);
+    if (!presec::set_test_hooks(gnb_cfg.presec_cfg.test_hook, presec_err)) {
+      gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
+      report_error("PRESEC INIT FAIL {}\n", presec_err);
+    }
+    if (!gnb_cfg.presec_cfg.test_hook.empty()) {
+      gnb_logger.warning("PRESEC TEST_HOOK active: {} (negative test, never in normal operation)",
+                         gnb_cfg.presec_cfg.test_hook);
+    }
     if (gnb_cfg.presec_cfg.measure) {
       gnb_logger.info("PRESEC MEASURE on (PRESEC_TS lines)");
     }

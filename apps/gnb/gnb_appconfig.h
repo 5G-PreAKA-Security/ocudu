@@ -38,6 +38,8 @@ struct presec_appconfig {
   std::string sk_sig_file;
   /// T8: PRESEC_TS timing lines (independent of enabled).
   bool measure = false;
+  /// T9: negative-test hooks (comma list), never set in normal operation.
+  std::string test_hook;
 };
 
 struct gnb_appconfig {

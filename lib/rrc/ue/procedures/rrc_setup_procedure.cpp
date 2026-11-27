@@ -49,6 +49,13 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
   logger.log_info("\"{}\" started...", name());
   presec::ts("RRC_SETUP_REQ_RX", static_cast<unsigned>(context.c_rnti), 0); // T8: procedure starts on RRCSetupRequest
 
+  // T9 test hook: reject the RRCSetupRequest (no SRB1 yet -> UE-level RRCReject, signed with presec on)
+  if (presec::test_hook("rrc_reject")) {
+    logger.log_warning("PRESEC TEST_HOOK rrc_reject: answering RRCSetupRequest with RRCReject");
+    rrc_ue.on_ue_release_required(ngap_cause_radio_network_t::unspecified);
+    CORO_EARLY_RETURN();
+  }
+
   // create SRB1
   create_srb1();
 
