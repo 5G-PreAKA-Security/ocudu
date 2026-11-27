@@ -31,6 +31,13 @@ struct metrics_appconfig {
 };
 
 /// Monolithic gnb application configuration.
+/// presec (Pre-Security Initial Access, V13) configuration. Default: disabled.
+struct presec_appconfig {
+  bool        enabled = false;
+  /// Ed25519 private key (PEM) of the gNB = sk_gNB_sig.
+  std::string sk_sig_file;
+};
+
 struct gnb_appconfig {
   /// Default constructor to update the log filename.
   gnb_appconfig() { log_cfg.filename = "/tmp/gnb.log"; }
@@ -54,6 +61,8 @@ struct gnb_appconfig {
   remote_control_appconfig remote_control_config;
   /// Dry run mode enabled flag.
   bool enable_dryrun = false;
+  /// presec configuration.
+  presec_appconfig presec_cfg;
 };
 
 } // namespace ocudu

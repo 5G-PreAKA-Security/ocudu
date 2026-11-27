@@ -29,6 +29,7 @@ target_link_libraries(gnb_base PRIVATE
         ocudu_e1_gateway
         ocudu_o_cu_cp_app_unit
         ocudu_o_cu_up_app_unit
+        ocudu_presec
 )
 
 if (DPDK_FOUND)

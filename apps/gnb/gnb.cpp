@@ -55,6 +55,7 @@
 #include "ocudu/support/versioning/build_info.h"
 #include "ocudu/support/versioning/version.h"
 #include "ocudu/xnap/gateways/xnc_network_gateway_factory.h"
+#include "presec_gnb.h"
 #include <algorithm>
 #include <atomic>
 #ifdef DPDK_FOUND
@@ -305,6 +306,27 @@ int main(int argc, char** argv)
 
   // Check the metrics and metrics consumers.
   ocudulog::basic_logger& gnb_logger = ocudulog::fetch_basic_logger("GNB");
+
+  // presec: load sk_gNB_sig before the DU (SIB1) and CU-CP (RRC) are created. Fail closed.
+  {
+    std::string presec_err;
+    if (!presec::gnb_init(gnb_cfg.presec_cfg.enabled,
+                          gnb_cfg.presec_cfg.sk_sig_file,
+                          gnb_cfg.gnb_id.bit_length,
+                          presec_err)) {
+      gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
+      report_error("PRESEC INIT FAIL {}\n", presec_err);
+    }
+    if (presec::enabled()) {
+      const auto& pk = presec::gnb_cfg().pk_sig;
+      gnb_logger.info("PRESEC INIT OK enabled=1 gnb_id_bit_length={} pk_gNB_sig={}",
+                      presec::gnb_cfg().gnb_id_bit_length,
+                      presec::to_hex(pk.data(), pk.size()));
+      fmt::println("PRESEC enabled (pk_gNB_sig={})", presec::to_hex(pk.data(), pk.size()));
+    } else {
+      gnb_logger.info("PRESEC INIT OK enabled=0");
+    }
+  }
   bool metrics_enabled = o_cu_cp_app_unit->are_metrics_enabled() || o_cu_up_app_unit->are_metrics_enabled() ||
                          o_du_app_unit->are_metrics_enabled() || gnb_cfg.metrics_cfg.rusage_config.enable_app_usage;
 

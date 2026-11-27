@@ -49,6 +49,13 @@ void ocudu::configure_cli11_with_gnb_appconfig_schema(CLI::App& app, gnb_appconf
       ->check(CLI::Range(22, 32));
   add_option(app, "--ran_node_name", gnb_cfg.ran_node_name, "RAN node name")->capture_default_str();
 
+  // presec section (Pre-Security Initial Access, V13).
+  CLI::App* presec_subcmd = add_subcommand(app, "presec", "presec configuration")->configurable();
+  add_option(*presec_subcmd, "--enabled", gnb_cfg.presec_cfg.enabled, "Enable presec (SIB1/RRC signatures, KpreAS)")
+      ->capture_default_str();
+  add_option(*presec_subcmd, "--sk_sig_file", gnb_cfg.presec_cfg.sk_sig_file, "Ed25519 private key PEM (sk_gNB_sig)")
+      ->capture_default_str();
+
   // Loggers section.
   configure_cli11_with_logger_appconfig_schema(app, gnb_cfg.log_cfg);
 
