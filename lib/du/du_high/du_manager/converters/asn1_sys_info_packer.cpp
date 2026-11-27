@@ -15,6 +15,8 @@
 #include "ocudu/ran/band_helper.h"
 #include "ocudu/ran/sib/system_info_config.h"
 #include "ocudu/support/enum_utils.h"
+#include "presec_gnb.h"
+#include "ocudu/ocudulog/ocudulog.h"
 #include <algorithm>
 
 using namespace ocudu;
@@ -563,6 +565,24 @@ static asn1::rrc_nr::sib1_s make_asn1_rrc_cell_sib1(const du_cell_config& du_cfg
     sib1.non_crit_ext.non_crit_ext.non_crit_ext.hyper_sfn_r17_present = true;
     sib1.non_crit_ext.non_crit_ext.non_crit_ext.hyper_sfn_r17.from_number(0);
     sib1.non_crit_ext.non_crit_ext.non_crit_ext.edrx_allowed_idle_r17_present = true;
+  }
+
+  // presec 4.2: Sig_sib = Sign(enc("SIB1", gNB_ID, PLMN, TAC, NCI), sk_gNB_sig) in lateNonCriticalExtension.
+  // Ed25519 is deterministic, so repeated packing of the same cell yields the same SIB1 bytes.
+  if (presec::enabled()) {
+    presec_cell_t                                   cell = presec::make_cell(du_cfg.nr_cgi.plmn_id, du_cfg.tac, du_cfg.nr_cgi.nci);
+    std::array<uint8_t, PRESEC_SIG_LEN>             sig{};
+    std::array<uint8_t, PRESEC_RRC_TLV_MAX_LEN>     ext{};
+    presec_rrc_fields_t                             fields{};
+    size_t                                          ext_len = 0;
+    ocudu_assert(presec_sib1_sign(presec::gnb_cfg().sk_sig.data(), &cell, sig.data()) == 0, "PRESEC SIB1 sign failed");
+    fields.sig = sig.data();
+    ext_len    = presec_rrc_tlv_encode(&fields, ext.data(), ext.size());
+    ocudu_assert(ext_len > 0, "PRESEC SIB1 TLV encode failed");
+    ocudu_assert(sib1.late_non_crit_ext.resize(ext_len), "PRESEC SIB1 extension alloc failed");
+    std::copy(ext.begin(), ext.begin() + ext_len, sib1.late_non_crit_ext.begin());
+    ocudulog::fetch_basic_logger("DU-MNG").info(
+        "PRESEC SIB1_SIGN OK gnb_id={} nci={:#x} tac={} ext_bytes={}", cell.gnb_id, cell.nci, cell.tac, ext_len);
   }
 
   return sib1;
