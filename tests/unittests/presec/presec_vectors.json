@@ -73,7 +73,27 @@
     "ext_rrcsetup": "010020234bf17a093919a3bbc1e4bb1ccf87889a7110f5aee9b004fc1342960ccd704202001099028f30a08d4c18f913e89e5ca38fc5030040e0d4600c6309dd69fb618545618bb5c05b2ef0d9b9cc859aa63a3c1fef5ad7d3e624518a5232da4ef69c74719e1202d53bab1550f2634e3e8eebbd0341e0b906",
     "ext_rrcsetup_complete": "0100208b27e1fcaba1316639fb4e7b43244b76e4bf0061a6a1b7313810750bc2f8c31902001049be182f29b4d90cc66061abdeedfae60400106d17aae6cebe2be42266aeb7ad444214",
     "ext_dl_info": "0400109dcf8d900ceb4d8ac932a6427210fdcd",
-    "ext_ul_info": "04001021107921a77863c386f3c1ea1445d0f6"
+    "ext_ul_info": "04001021107921a77863c386f3c1ea1445d0f6",
+    "rej_reg_r": "7e00446f",
+    "sig_rej_reg_dl": "aa25aee73deff2b7e4479e7bad6a4631887f2d68feb947b1b1e13c5c691f9bc6d2e3bdc5b30ccb88b05d3d69a95b306aea0739ecae897660f4ace0864ef58006",
+    "rej_reg_full": "7e00446f7f0040aa25aee73deff2b7e4479e7bad6a4631887f2d68feb947b1b1e13c5c691f9bc6d2e3bdc5b30ccb88b05d3d69a95b306aea0739ecae897660f4ace0864ef58006",
+    "rej_auth_r": "7e0058",
+    "tag_rej_auth_dl": "f8a808f73e5ab14900bfa88e888f938c",
+    "rej_auth_full": "7e00587f0010f8a808f73e5ab14900bfa88e888f938c",
+    "rej_authfail_r": "7e005915",
+    "tag_rej_authfail_ul": "0de4b6f174f8d8a85f25df2eb5b0c185",
+    "rej_authfail_full": "7e0059157f00100de4b6f174f8d8a85f25df2eb5b0c185",
+    "rej_smr_r": "7e005f18",
+    "tag_rej_smr_ul": "778166be20b243cb6e4af6b19fecf13a",
+    "rej_smr_full": "7e005f187f0010778166be20b243cb6e4af6b19fecf13a",
+    "rrc_reject_r": "d93824f56ac9780b",
+    "sig_rrc_reject": "61fcdf7b537fdd15afcffe4acc78c0d126832e7d7618835aef13d602f7c8d3d3c65afdebddbbf53226355b41b527440ebd4adf8f8506efd449524d0441b1b704",
+    "ext_rrc_reject": "03004061fcdf7b537fdd15afcffe4acc78c0d126832e7d7618835aef13d602f7c8d3d3c65afdebddbbf53226355b41b527440ebd4adf8f8506efd449524d0441b1b704",
+    "rrc_release_r": "f8523312bfd59c7c5b8e",
+    "tag_rrc_release": "154d0be7ea7df17095dfb4fac33711ea",
+    "sig_rrc_release": "cdfb715c143498e3e485b5df1482967af644f9ef9bd34f167ed56891f9aecaf50ee14141fa4c581726caef9d7a7d2465867996c85cb25fae1a8817d5d1474506",
+    "ext_rrc_release_tag": "040010154d0be7ea7df17095dfb4fac33711ea",
+    "ext_rrc_release_sig": "030040cdfb715c143498e3e485b5df1482967af644f9ef9bd34f167ed56891f9aecaf50ee14141fa4c581726caef9d7a7d2465867996c85cb25fae1a8817d5d1474506"
   },
   "ck_nas_0_fp": "52991b4d8a591356"
 }

@@ -398,3 +398,112 @@ int presec_rrc_tlv_parse(const uint8_t *in, size_t len, presec_rrc_fields_t *out
   }
   return 0;
 }
+
+/* ---------------- 3.1 pre-security rejects (D10) ---------------- */
+
+static void enc_nas_reject(presec_enc_t *e, int is_ul, const uint8_t th[PRESEC_HASH_LEN], const uint8_t *r,
+                           size_t r_len)
+{
+  presec_enc_add_str(e, is_ul ? "NAS-Reject-UL" : "NAS-Reject-DL");
+  presec_enc_add(e, th, PRESEC_HASH_LEN);
+  presec_enc_add(e, r, r_len);
+}
+
+int presec_nas_reject_sign(const uint8_t sk_amf_sig[PRESEC_SIG_SK_LEN], const uint8_t th1[PRESEC_HASH_LEN],
+                           const uint8_t *r, size_t r_len, uint8_t sig[PRESEC_SIG_LEN])
+{
+  presec_enc_t e;
+  int rc;
+  presec_enc_init(&e);
+  enc_nas_reject(&e, 0, th1, r, r_len);
+  rc = e.err ? -1 : presec_sign(sk_amf_sig, e.buf, e.len, sig);
+  presec_enc_free(&e);
+  return rc;
+}
+
+int presec_nas_reject_verify(const uint8_t pk_amf_sig[PRESEC_SIG_PK_LEN], const uint8_t th1[PRESEC_HASH_LEN],
+                             const uint8_t *r, size_t r_len, const uint8_t sig[PRESEC_SIG_LEN])
+{
+  presec_enc_t e;
+  int ok;
+  presec_enc_init(&e);
+  enc_nas_reject(&e, 0, th1, r, r_len);
+  ok = e.err ? 0 : presec_verify(pk_amf_sig, e.buf, e.len, sig);
+  presec_enc_free(&e);
+  return ok;
+}
+
+int presec_nas_reject_mac(const uint8_t kprenas[PRESEC_KEY_LEN], int is_ul, const uint8_t th2[PRESEC_HASH_LEN],
+                          const uint8_t *r, size_t r_len, uint8_t tag[PRESEC_TAG_LEN])
+{
+  presec_enc_t e;
+  presec_enc_init(&e);
+  enc_nas_reject(&e, is_ul, th2, r, r_len);
+  return presec_mac_enc(kprenas, &e, tag);
+}
+
+static void enc_rrc_reject_release(presec_enc_t *e, const char *label, uint16_t rnti, uint64_t ue_rrc_id,
+                                   const uint8_t *r, size_t r_len)
+{
+  presec_enc_add_str(e, label);
+  presec_enc_add_uint(e, rnti, PRESEC_W_RNTI);
+  presec_enc_add_uint(e, ue_rrc_id, PRESEC_W_UE_RRC_ID);
+  presec_enc_add(e, r, r_len);
+}
+
+static int rrc_sign(const char *label, const uint8_t *sk, uint16_t rnti, uint64_t id, const uint8_t *r, size_t n,
+                    uint8_t *sig)
+{
+  presec_enc_t e;
+  int rc;
+  presec_enc_init(&e);
+  enc_rrc_reject_release(&e, label, rnti, id, r, n);
+  rc = e.err ? -1 : presec_sign(sk, e.buf, e.len, sig);
+  presec_enc_free(&e);
+  return rc;
+}
+
+static int rrc_verify(const char *label, const uint8_t *pk, uint16_t rnti, uint64_t id, const uint8_t *r, size_t n,
+                      const uint8_t *sig)
+{
+  presec_enc_t e;
+  int ok;
+  presec_enc_init(&e);
+  enc_rrc_reject_release(&e, label, rnti, id, r, n);
+  ok = e.err ? 0 : presec_verify(pk, e.buf, e.len, sig);
+  presec_enc_free(&e);
+  return ok;
+}
+
+int presec_rrc_reject_sign(const uint8_t sk_gnb_sig[PRESEC_SIG_SK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                           const uint8_t *r, size_t r_len, uint8_t sig[PRESEC_SIG_LEN])
+{
+  return rrc_sign("RRCReject", sk_gnb_sig, rnti, ue_rrc_id, r, r_len, sig);
+}
+
+int presec_rrc_reject_verify(const uint8_t pk_gnb_sig[PRESEC_SIG_PK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                             const uint8_t *r, size_t r_len, const uint8_t sig[PRESEC_SIG_LEN])
+{
+  return rrc_verify("RRCReject", pk_gnb_sig, rnti, ue_rrc_id, r, r_len, sig);
+}
+
+int presec_rrc_release_sign(const uint8_t sk_gnb_sig[PRESEC_SIG_SK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                            const uint8_t *r, size_t r_len, uint8_t sig[PRESEC_SIG_LEN])
+{
+  return rrc_sign("RRCRelease", sk_gnb_sig, rnti, ue_rrc_id, r, r_len, sig);
+}
+
+int presec_rrc_release_verify(const uint8_t pk_gnb_sig[PRESEC_SIG_PK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                              const uint8_t *r, size_t r_len, const uint8_t sig[PRESEC_SIG_LEN])
+{
+  return rrc_verify("RRCRelease", pk_gnb_sig, rnti, ue_rrc_id, r, r_len, sig);
+}
+
+int presec_rrc_release_mac(const uint8_t kpreas[PRESEC_KEY_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                           const uint8_t *r, size_t r_len, uint8_t tag[PRESEC_TAG_LEN])
+{
+  presec_enc_t e;
+  presec_enc_init(&e);
+  enc_rrc_reject_release(&e, "RRCRelease", rnti, ue_rrc_id, r, r_len);
+  return presec_mac_enc(kpreas, &e, tag);
+}

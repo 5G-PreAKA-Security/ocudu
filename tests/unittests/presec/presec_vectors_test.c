@@ -241,6 +241,53 @@ int main(void)
     check_true("tlv out of order rejected", presec_rrc_tlv_parse(m, 3 + 16 + 3 + 32, &g) != 0);
   }
 
+  /* 3.1 pre-security rejects (D10) */
+  {
+    uint8_t g[64], t16[16], r[16];
+    check_true("nas reject DL sig == vector",
+               presec_nas_reject_sign(PV_sk_amf_sig, PV_th1, PV_rej_reg_r, sizeof(PV_rej_reg_r), g) == 0
+                   && memcmp(g, PV_sig_rej_reg_dl, 64) == 0);
+    check_true("nas reject DL sig verifies",
+               presec_nas_reject_verify(PV_pk_amf_sig, PV_th1, PV_rej_reg_r, sizeof(PV_rej_reg_r), PV_sig_rej_reg_dl) == 1);
+    check_true("nas reject DL sig: other session (TH2) rejected",
+               presec_nas_reject_verify(PV_pk_amf_sig, PV_th2, PV_rej_reg_r, sizeof(PV_rej_reg_r), PV_sig_rej_reg_dl) == 0);
+    memcpy(r, PV_rej_reg_r, sizeof(PV_rej_reg_r));
+    r[3] ^= 1; /* other cause */
+    check_true("nas reject DL sig: changed cause rejected",
+               presec_nas_reject_verify(PV_pk_amf_sig, PV_th1, r, sizeof(PV_rej_reg_r), PV_sig_rej_reg_dl) == 0);
+    check_true("nas reject DL tag == vector",
+               presec_nas_reject_mac(PV_kprenas, 0, PV_th2, PV_rej_auth_r, sizeof(PV_rej_auth_r), t16) == 0
+                   && memcmp(t16, PV_tag_rej_auth_dl, 16) == 0);
+    check_true("nas reject UL tag (AuthFailure) == vector",
+               presec_nas_reject_mac(PV_kprenas, 1, PV_th2, PV_rej_authfail_r, sizeof(PV_rej_authfail_r), t16) == 0
+                   && memcmp(t16, PV_tag_rej_authfail_ul, 16) == 0);
+    check_true("nas reject UL tag (SMR) == vector",
+               presec_nas_reject_mac(PV_kprenas, 1, PV_th2, PV_rej_smr_r, sizeof(PV_rej_smr_r), t16) == 0
+                   && memcmp(t16, PV_tag_rej_smr_ul, 16) == 0);
+    presec_nas_reject_mac(PV_kprenas, 0, PV_th2, PV_rej_smr_r, sizeof(PV_rej_smr_r), t16);
+    check_true("nas reject: DL label != UL label (no reflection)", memcmp(t16, PV_tag_rej_smr_ul, 16) != 0);
+    check_true("rrc reject sig == vector",
+               presec_rrc_reject_sign(PV_sk_gnb_sig, PV_RNTI, PV_UE_RRC_ID, PV_rrc_reject_r, sizeof(PV_rrc_reject_r), g) == 0
+                   && memcmp(g, PV_sig_rrc_reject, 64) == 0);
+    check_true("rrc reject sig verifies",
+               presec_rrc_reject_verify(PV_pk_gnb_sig, PV_RNTI, PV_UE_RRC_ID, PV_rrc_reject_r, sizeof(PV_rrc_reject_r),
+                                        PV_sig_rrc_reject) == 1);
+    check_true("rrc reject sig: other UE_RRC_ID rejected",
+               presec_rrc_reject_verify(PV_pk_gnb_sig, PV_RNTI, PV_UE_RRC_ID ^ 1, PV_rrc_reject_r,
+                                        sizeof(PV_rrc_reject_r), PV_sig_rrc_reject) == 0);
+    check_true("rrc release tag == vector",
+               presec_rrc_release_mac(PV_kpreas, PV_RNTI, PV_UE_RRC_ID, PV_rrc_release_r, sizeof(PV_rrc_release_r), t16) == 0
+                   && memcmp(t16, PV_tag_rrc_release, 16) == 0);
+    check_true("rrc release sig == vector",
+               presec_rrc_release_sign(PV_sk_gnb_sig, PV_RNTI, PV_UE_RRC_ID, PV_rrc_release_r, sizeof(PV_rrc_release_r), g) == 0
+                   && memcmp(g, PV_sig_rrc_release, 64) == 0
+                   && presec_rrc_release_verify(PV_pk_gnb_sig, PV_RNTI, PV_UE_RRC_ID, PV_rrc_release_r,
+                                                sizeof(PV_rrc_release_r), g) == 1);
+    check_true("rrc release sig is not an rrc reject sig",
+               presec_rrc_reject_verify(PV_pk_gnb_sig, PV_RNTI, PV_UE_RRC_ID, PV_rrc_release_r, sizeof(PV_rrc_release_r),
+                                        PV_sig_rrc_release) == 0);
+  }
+
   /* random keygen round trip */
   check_true("ecdh_keygen", presec_ecdh_keygen(sk, pk) == 0);
   presec_ecdh_pub_from_priv(sk, pk2);

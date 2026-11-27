@@ -135,6 +135,25 @@ int presec_ck_nas0(const uint8_t kprenas[PRESEC_KEY_LEN], const uint8_t aka_bind
 /* first 8 bytes of H(key) as 16 hex chars + NUL */
 int presec_fingerprint(const uint8_t key[PRESEC_KEY_LEN], char out[PRESEC_FP_HEX_LEN + 1]);
 
+/* 3.1 pre-security rejects (D10). r = message without the protection field.
+ * *_verify return 1 if valid. */
+int presec_nas_reject_sign(const uint8_t sk_amf_sig[PRESEC_SIG_SK_LEN], const uint8_t th1[PRESEC_HASH_LEN],
+                           const uint8_t *r, size_t r_len, uint8_t sig[PRESEC_SIG_LEN]);
+int presec_nas_reject_verify(const uint8_t pk_amf_sig[PRESEC_SIG_PK_LEN], const uint8_t th1[PRESEC_HASH_LEN],
+                             const uint8_t *r, size_t r_len, const uint8_t sig[PRESEC_SIG_LEN]);
+int presec_nas_reject_mac(const uint8_t kprenas[PRESEC_KEY_LEN], int is_ul, const uint8_t th2[PRESEC_HASH_LEN],
+                          const uint8_t *r, size_t r_len, uint8_t tag[PRESEC_TAG_LEN]);
+int presec_rrc_reject_sign(const uint8_t sk_gnb_sig[PRESEC_SIG_SK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                           const uint8_t *r, size_t r_len, uint8_t sig[PRESEC_SIG_LEN]);
+int presec_rrc_reject_verify(const uint8_t pk_gnb_sig[PRESEC_SIG_PK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                             const uint8_t *r, size_t r_len, const uint8_t sig[PRESEC_SIG_LEN]);
+int presec_rrc_release_sign(const uint8_t sk_gnb_sig[PRESEC_SIG_SK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                            const uint8_t *r, size_t r_len, uint8_t sig[PRESEC_SIG_LEN]);
+int presec_rrc_release_verify(const uint8_t pk_gnb_sig[PRESEC_SIG_PK_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                              const uint8_t *r, size_t r_len, const uint8_t sig[PRESEC_SIG_LEN]);
+int presec_rrc_release_mac(const uint8_t kpreas[PRESEC_KEY_LEN], uint16_t rnti, uint64_t ue_rrc_id,
+                           const uint8_t *r, size_t r_len, uint8_t tag[PRESEC_TAG_LEN]);
+
 #ifdef __cplusplus
 }
 #endif

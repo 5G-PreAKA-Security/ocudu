@@ -43,3 +43,9 @@ add_executable(asn1_ngap_presec_test asn1_ngap_presec_test.cpp)
 target_include_directories(asn1_ngap_presec_test PRIVATE ${CMAKE_SOURCE_DIR}/tests/unittests/presec)
 target_link_libraries(asn1_ngap_presec_test ngap_asn1 ocudulog ocudu_support GTest::gtest GTest::gtest_main)
 gtest_discover_tests(asn1_ngap_presec_test)
+
+# presec (V13) T7b: RRCReject / RRCRelease protection over the message without the extension
+add_executable(asn1_rrc_presec_test asn1_rrc_presec_test.cpp)
+target_include_directories(asn1_rrc_presec_test PRIVATE ${CMAKE_SOURCE_DIR}/tests/unittests/presec)
+target_link_libraries(asn1_rrc_presec_test rrc_nr_asn1 asn1_utils ocudu_support ocudu_presec GTest::gtest GTest::gtest_main)
+gtest_discover_tests(asn1_rrc_presec_test)

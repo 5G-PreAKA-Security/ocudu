@@ -3,6 +3,7 @@
 // Portions of this file may implement 3GPP specifications, which may be subject to additional licensing requirements.
 
 #include "rrc_ue_presec.h"
+#include "presec_gnb.h"
 #include "procedures/rrc_reconfiguration_procedure.h"
 #include "procedures/rrc_reestablishment_procedure.h"
 #include "procedures/rrc_resume_procedure.h"
@@ -978,6 +979,16 @@ rrc_ue_impl::get_rrc_ue_release_context(bool                                    
         reject.wait_time         = context.cfg.rrc_reject_wait_time.value().count();
       }
 
+      // presec D10: Sig_RRCRej (UE-level reject: RNTI and UE_RRC_ID are known)
+      if (presec::enabled()) {
+        std::string presec_err;
+        if (presec_rrc::protect_rrc_reject(context, dl_ccch_msg, presec_err)) {
+          logger.log_info("PRESEC REJECT_PROTECT OK RRCReject (Sig_RRCRej)");
+        } else {
+          logger.log_warning("PRESEC REJECT_PROTECT_FAIL RRCReject {}: sent unprotected", presec_err);
+        }
+      }
+
       // Pack DL CCCH msg.
       release_context.rrc_pdu = pack_into_pdu(dl_ccch_msg, "RRCReject");
       release_context.srb_id  = srb_id_t::srb0;
@@ -1028,6 +1039,17 @@ rrc_ue_impl::get_rrc_ue_release_context(bool                                    
         auto& nr_info                           = release.redirected_carrier_info.set_nr();
         nr_info.carrier_freq                    = redirect_nr_info->arfcn;
         nr_info.ssb_subcarrier_spacing          = subcarrier_spacing_to_rrc_asn1(redirect_nr_info->ssb_scs);
+      }
+
+      // presec D10: RRCRelease before AS security: Tag_RRCRel (KpreAS) or Sig_RRCRel
+      if (presec::enabled() && presec_rrc::rrc_release_protection_required(context)) {
+        std::string presec_err;
+        if (presec_rrc::protect_rrc_release(context, dl_dcch_msg, presec_err)) {
+          logger.log_info("PRESEC REJECT_PROTECT OK RRCRelease ({})",
+                          context.presec.kpreas_valid ? "Tag_RRCRel" : "Sig_RRCRel");
+        } else {
+          logger.log_warning("PRESEC REJECT_PROTECT_FAIL RRCRelease {}: sent unprotected", presec_err);
+        }
       }
 
       // Pack DL DCCH msg.

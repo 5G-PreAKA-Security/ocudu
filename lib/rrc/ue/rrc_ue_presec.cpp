@@ -2,6 +2,8 @@
 
 #include "rrc_ue_presec.h"
 #include "presec_gnb.h"
+#include "ocudu/asn1/rrc_nr/dl_ccch_msg.h"
+#include "ocudu/asn1/rrc_nr/dl_dcch_msg.h"
 #include <algorithm>
 #include <array>
 #include <vector>
@@ -195,4 +197,82 @@ void presec_rrc::on_as_security_active(rrc_ue_context_t& ctx)
 {
   ctx.presec.as_active = true;
   ctx.presec.erase_kpreas();
+}
+
+// ---------------- D10 pre-security rejects ----------------
+
+/// R = UPER of the whole message with the lateNonCriticalExtension absent.
+template <typename Msg>
+static bool pack_vec(const Msg& msg, std::vector<uint8_t>& out)
+{
+  byte_buffer   buf;
+  asn1::bit_ref bref(buf);
+  if (msg.pack(bref) != asn1::OCUDUASN_SUCCESS) {
+    return false;
+  }
+  out = to_vec(buf);
+  return true;
+}
+
+bool presec_rrc::protect_rrc_reject(rrc_ue_context_t& ctx, asn1::rrc_nr::dl_ccch_msg_s& msg, std::string& err)
+{
+  if (!std::holds_alternative<uint64_t>(ctx.setup_ue_id)) {
+    err = "no UE_RRC_ID (ng-5G-S-TMSI-Part1 / GUTI path)";
+    return false;
+  }
+  const uint64_t ue_rrc_id = std::get<uint64_t>(ctx.setup_ue_id);
+  auto&          ies       = msg.msg.c1().rrc_reject().crit_exts.rrc_reject();
+  ies.late_non_crit_ext.clear();
+  std::vector<uint8_t> r;
+  if (!pack_vec(msg, r)) {
+    err = "packing failed";
+    return false;
+  }
+  std::array<uint8_t, PRESEC_SIG_LEN> sig{};
+  if (presec_rrc_reject_sign(presec::gnb_cfg().sk_sig.data(), presec_rnti(ctx), ue_rrc_id, r.data(), r.size(),
+                             sig.data()) != 0) {
+    err = "sign failed";
+    return false;
+  }
+  presec_rrc_fields_t fields{};
+  fields.sig = sig.data();
+  if (!set_ext(ies.late_non_crit_ext, fields)) {
+    err = "TLV encode failed";
+    return false;
+  }
+  return true;
+}
+
+bool presec_rrc::protect_rrc_release(rrc_ue_context_t& ctx, asn1::rrc_nr::dl_dcch_msg_s& msg, std::string& err)
+{
+  auto& p   = ctx.presec;
+  auto& ies = msg.msg.c1().rrc_release().crit_exts.rrc_release();
+  ies.late_non_crit_ext.clear();
+  std::vector<uint8_t> r;
+  if (!pack_vec(msg, r)) {
+    err = "packing failed";
+    return false;
+  }
+  std::array<uint8_t, PRESEC_SIG_LEN> sig{};
+  std::array<uint8_t, PRESEC_TAG_LEN> tag{};
+  presec_rrc_fields_t                 fields{};
+  if (p.kpreas_valid) {
+    if (presec_rrc_release_mac(p.kpreas.data(), presec_rnti(ctx), p.ue_rrc_id, r.data(), r.size(), tag.data()) != 0) {
+      err = "MAC failed";
+      return false;
+    }
+    fields.tag = tag.data();
+  } else {
+    if (presec_rrc_release_sign(presec::gnb_cfg().sk_sig.data(), presec_rnti(ctx), p.ue_rrc_id, r.data(), r.size(),
+                                sig.data()) != 0) {
+      err = "sign failed";
+      return false;
+    }
+    fields.sig = sig.data();
+  }
+  if (!set_ext(ies.late_non_crit_ext, fields)) {
+    err = "TLV encode failed";
+    return false;
+  }
+  return true;
 }
