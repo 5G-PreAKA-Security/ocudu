@@ -174,19 +174,21 @@ bool rrc_setup_procedure::send_rrc_setup()
   // presec 4.4: pk_gNB_eph_rrc, nonce_gNB_rrc, Sig_gNB_rrc in lateNonCriticalExtension.
   if (presec::enabled()) {
     std::string presec_err;
+    bool ok = false;
     if (is_reestablishment_fallback || is_resume_fallback) {
       presec_err = "FALLBACK_UNSUPPORTED (RRCSetup as reestablishment/resume fallback is out of scope)";
-    } else if (presec_rrc::add_rrc_setup_fields(context, rrc_setup.crit_exts.rrc_setup(), presec_err)) {
-      logger.log_info("PRESEC RRCSETUP_SIGN OK ue_rrc_id={:#x} ext_bytes={}",
-                      context.presec.ue_rrc_id,
-                      rrc_setup.crit_exts.rrc_setup().late_non_crit_ext.size());
-      rrc_ue.on_new_dl_ccch(dl_ccch_msg);
-      return true;
+    } else {
+      ok = presec_rrc::add_rrc_setup_fields(context, rrc_setup.crit_exts.rrc_setup(), presec_err);
     }
-    logger.log_warning("PRESEC RRCSETUP_SIGN FAIL {}", presec_err);
-    return false;
+    if (!ok) { // fail closed: no unprotected RRCSetup
+      logger.log_warning("PRESEC RRCSETUP_SIGN FAIL {}", presec_err);
+      return false;
+    }
+    logger.log_info("PRESEC RRCSETUP_SIGN OK ue_rrc_id={:#x} ext_bytes={}",
+                    context.presec.ue_rrc_id,
+                    rrc_setup.crit_exts.rrc_setup().late_non_crit_ext.size());
   }
-  if (presec::measure()) { // T8: encoded RRCSetup size
+  if (presec::measure()) { // T8: encoded RRCSetup size (both modes)
     byte_buffer   tmp;
     asn1::bit_ref bref(tmp);
     presec::ts("RRC_SETUP_TX",
