@@ -179,6 +179,68 @@ int main(void)
   presec_fingerprint(ck, fp);
   check_true("ck_nas_0_fp", strcmp(fp, PV_ck_nas_0_fp) == 0);
 
+  /* RRC TLV containers (SPEC 4) */
+  {
+    presec_rrc_fields_t f, g;
+    uint8_t ext[PRESEC_RRC_TLV_MAX_LEN], m[PRESEC_RRC_TLV_MAX_LEN];
+    size_t n;
+
+    memset(&f, 0, sizeof(f));
+    f.sig = PV_sig_sib;
+    n = presec_rrc_tlv_encode(&f, ext, sizeof(ext));
+    check_true("ext_sib1 len", n == sizeof(PV_ext_sib1));
+    check_bytes("ext_sib1", ext, PV_ext_sib1, sizeof(PV_ext_sib1));
+
+    memset(&f, 0, sizeof(f));
+    f.pk = PV_pk_gnb_eph_rrc;
+    f.nonce = PV_nonce_gnb_rrc;
+    f.sig = PV_sig_gnb_rrc;
+    n = presec_rrc_tlv_encode(&f, ext, sizeof(ext));
+    check_true("ext_rrcsetup len", n == sizeof(PV_ext_rrcsetup));
+    check_bytes("ext_rrcsetup", ext, PV_ext_rrcsetup, sizeof(PV_ext_rrcsetup));
+    check_true("ext_rrcsetup parse", presec_rrc_tlv_parse(PV_ext_rrcsetup, sizeof(PV_ext_rrcsetup), &g) == 0
+                                         && g.pk && g.nonce && g.sig && !g.tag
+                                         && memcmp(g.pk, PV_pk_gnb_eph_rrc, 32) == 0
+                                         && memcmp(g.nonce, PV_nonce_gnb_rrc, 16) == 0
+                                         && memcmp(g.sig, PV_sig_gnb_rrc, 64) == 0);
+    check_true("ext_rrcsetup small cap", presec_rrc_tlv_encode(&f, ext, sizeof(PV_ext_rrcsetup) - 1) == 0);
+
+    memset(&f, 0, sizeof(f));
+    f.pk = PV_pk_ue_eph_rrc;
+    f.nonce = PV_nonce_ue_rrc;
+    f.tag = PV_auth_tag_rrc_complete;
+    n = presec_rrc_tlv_encode(&f, ext, sizeof(ext));
+    check_true("ext_rrcsetup_complete len", n == sizeof(PV_ext_rrcsetup_complete));
+    check_bytes("ext_rrcsetup_complete", ext, PV_ext_rrcsetup_complete, sizeof(PV_ext_rrcsetup_complete));
+    check_true("ext_rrcsetup_complete parse",
+               presec_rrc_tlv_parse(PV_ext_rrcsetup_complete, sizeof(PV_ext_rrcsetup_complete), &g) == 0 && g.pk
+                   && g.nonce && !g.sig && g.tag && memcmp(g.tag, PV_auth_tag_rrc_complete, 16) == 0);
+
+    memset(&f, 0, sizeof(f));
+    f.tag = PV_rrc_mac_dl;
+    n = presec_rrc_tlv_encode(&f, ext, sizeof(ext));
+    check_true("ext_dl_info", n == sizeof(PV_ext_dl_info) && memcmp(ext, PV_ext_dl_info, n) == 0);
+    f.tag = PV_rrc_mac_ul;
+    n = presec_rrc_tlv_encode(&f, ext, sizeof(ext));
+    check_true("ext_ul_info", n == sizeof(PV_ext_ul_info) && memcmp(ext, PV_ext_ul_info, n) == 0);
+
+    /* malformed containers must be rejected */
+    check_true("tlv empty rejected", presec_rrc_tlv_parse(ext, 0, &g) != 0);
+    check_true("tlv truncated rejected", presec_rrc_tlv_parse(PV_ext_rrcsetup, sizeof(PV_ext_rrcsetup) - 1, &g) != 0);
+    memcpy(m, PV_ext_dl_info, sizeof(PV_ext_dl_info));
+    memcpy(m + sizeof(PV_ext_dl_info), PV_ext_dl_info, sizeof(PV_ext_dl_info));
+    check_true("tlv duplicate rejected", presec_rrc_tlv_parse(m, 2 * sizeof(PV_ext_dl_info), &g) != 0);
+    memcpy(m, PV_ext_dl_info, sizeof(PV_ext_dl_info));
+    m[0] = 0x05;
+    check_true("tlv unknown type rejected", presec_rrc_tlv_parse(m, sizeof(PV_ext_dl_info), &g) != 0);
+    m[0] = PRESEC_RRC_TLV_TAG;
+    m[2] = 15;
+    check_true("tlv wrong length rejected", presec_rrc_tlv_parse(m, sizeof(PV_ext_dl_info) - 1, &g) != 0);
+    memcpy(m, PV_ext_rrcsetup + 3 + 32, 3 + 16);        /* nonce first */
+    memcpy(m + 3 + 16, PV_ext_rrcsetup, 3 + 32);        /* then pk */
+    check_true("tlv out of order rejected", presec_rrc_tlv_parse(m, 3 + 16 + 3 + 32, &g) != 0);
+  }
+
   /* random keygen round trip */
   check_true("ecdh_keygen", presec_ecdh_keygen(sk, pk) == 0);
   presec_ecdh_pub_from_priv(sk, pk2);

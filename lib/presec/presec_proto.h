@@ -40,6 +40,23 @@ extern "C" {
 
 #define PRESEC_FP_HEX_LEN 16
 
+/* RRC TLV container (SPEC 4): type(1) || len(2, BE) || value. Present fields
+ * are non-NULL; encode writes them in type order, parse requires type order,
+ * no duplicates, no unknown types and the fixed length per type. */
+typedef struct presec_rrc_fields_s {
+  const uint8_t *pk;    /* PRESEC_ECDH_PK_LEN */
+  const uint8_t *nonce; /* PRESEC_NONCE_LEN */
+  const uint8_t *sig;   /* PRESEC_SIG_LEN */
+  const uint8_t *tag;   /* PRESEC_TAG_LEN */
+} presec_rrc_fields_t;
+
+#define PRESEC_RRC_TLV_MAX_LEN (4 * 3 + PRESEC_ECDH_PK_LEN + PRESEC_NONCE_LEN + PRESEC_SIG_LEN + PRESEC_TAG_LEN)
+
+/* returns the encoded length, or 0 on error (no field present / cap too small) */
+size_t presec_rrc_tlv_encode(const presec_rrc_fields_t *f, uint8_t *out, size_t cap);
+/* out fields point into in; returns 0 on success, -1 if malformed */
+int presec_rrc_tlv_parse(const uint8_t *in, size_t len, presec_rrc_fields_t *out);
+
 typedef struct presec_cell_s {
   uint8_t plmn[PRESEC_W_PLMN]; /* NGAP BCD */
   uint32_t tac;                /* 24 bit */

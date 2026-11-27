@@ -317,3 +317,84 @@ int presec_fingerprint(const uint8_t key[PRESEC_KEY_LEN], char out[PRESEC_FP_HEX
   presec_hex_encode(h, PRESEC_FP_HEX_LEN / 2, out);
   return 0;
 }
+
+/* ------------------------------------------------------- RRC TLV container */
+
+static size_t presec_rrc_tlv_len(uint8_t type)
+{
+  switch (type) {
+    case PRESEC_RRC_TLV_PK:
+      return PRESEC_ECDH_PK_LEN;
+    case PRESEC_RRC_TLV_NONCE:
+      return PRESEC_NONCE_LEN;
+    case PRESEC_RRC_TLV_SIG:
+      return PRESEC_SIG_LEN;
+    case PRESEC_RRC_TLV_TAG:
+      return PRESEC_TAG_LEN;
+    default:
+      return 0;
+  }
+}
+
+size_t presec_rrc_tlv_encode(const presec_rrc_fields_t *f, uint8_t *out, size_t cap)
+{
+  const uint8_t *vals[4];
+  size_t pos = 0;
+  int i;
+
+  vals[0] = f->pk;
+  vals[1] = f->nonce;
+  vals[2] = f->sig;
+  vals[3] = f->tag;
+  for (i = 0; i < 4; i++) {
+    uint8_t type = (uint8_t)(i + 1);
+    size_t l = presec_rrc_tlv_len(type);
+    if (!vals[i])
+      continue;
+    if (pos + 3 + l > cap)
+      return 0;
+    out[pos] = type;
+    presec_put_be(out + pos + 1, (uint64_t)l, 2);
+    memcpy(out + pos + 3, vals[i], l);
+    pos += 3 + l;
+  }
+  return pos;
+}
+
+int presec_rrc_tlv_parse(const uint8_t *in, size_t len, presec_rrc_fields_t *out)
+{
+  size_t pos = 0;
+  uint8_t last = 0;
+
+  out->pk = out->nonce = out->sig = out->tag = NULL;
+  if (len == 0)
+    return -1;
+  while (pos < len) {
+    uint8_t type;
+    size_t l, exp;
+    if (len - pos < 3)
+      return -1;
+    type = in[pos];
+    l = ((size_t)in[pos + 1] << 8) | in[pos + 2];
+    exp = presec_rrc_tlv_len(type);
+    if (exp == 0 || l != exp || type <= last || len - pos - 3 < l)
+      return -1;
+    switch (type) {
+      case PRESEC_RRC_TLV_PK:
+        out->pk = in + pos + 3;
+        break;
+      case PRESEC_RRC_TLV_NONCE:
+        out->nonce = in + pos + 3;
+        break;
+      case PRESEC_RRC_TLV_SIG:
+        out->sig = in + pos + 3;
+        break;
+      default:
+        out->tag = in + pos + 3;
+        break;
+    }
+    last = type;
+    pos += 3 + l;
+  }
+  return 0;
+}
