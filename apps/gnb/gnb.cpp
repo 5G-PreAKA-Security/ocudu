@@ -317,6 +317,10 @@ int main(int argc, char** argv)
       gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
       report_error("PRESEC INIT FAIL {}\n", presec_err);
     }
+    presec::set_measure(gnb_cfg.presec_cfg.measure);
+    if (gnb_cfg.presec_cfg.measure) {
+      gnb_logger.info("PRESEC MEASURE on (PRESEC_TS lines)");
+    }
     if (presec::enabled()) {
       const auto& pk = presec::gnb_cfg().pk_sig;
       gnb_logger.info("PRESEC INIT OK enabled=1 gnb_id_bit_length={} pk_gNB_sig={}",

@@ -195,8 +195,10 @@ out:
 int presec_hash(const uint8_t *msg, size_t len, uint8_t out[PRESEC_HASH_LEN])
 {
   unsigned int out_len = 0;
+  uint64_t t0 = presec_monotonic_ns();
   if (EVP_Digest(msg, len, out, &out_len, EVP_sha256(), NULL) != 1 || out_len != PRESEC_HASH_LEN)
     return -1;
+  presec_timing_report("hash", t0);
   return 0;
 }
 

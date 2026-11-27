@@ -154,6 +154,10 @@ int presec_rrc_release_verify(const uint8_t pk_gnb_sig[PRESEC_SIG_PK_LEN], uint1
 int presec_rrc_release_mac(const uint8_t kpreas[PRESEC_KEY_LEN], uint16_t rnti, uint64_t ue_rrc_id,
                            const uint8_t *r, size_t r_len, uint8_t tag[PRESEC_TAG_LEN]);
 
+/* T8: name of a 5GMM message for PRESEC_TS lines ("REGREQ", "AUTHREQ", ...), from a plain PDU or
+ * one with a 7-byte security header. "OTHER" if unknown. */
+const char *presec_nas_msg_name(const uint8_t *pdu, size_t len);
+
 #ifdef __cplusplus
 }
 #endif

@@ -288,6 +288,14 @@ int main(void)
                                         PV_sig_rrc_release) == 0);
   }
 
+  /* T8 message names */
+  check_true("nas name plain M0", strcmp(presec_nas_msg_name(PV_m0, sizeof(PV_m0)), "REGREQ") == 0);
+  check_true("nas name plain M1", strcmp(presec_nas_msg_name(PV_m1_full, sizeof(PV_m1_full)), "AUTHREQ") == 0);
+  {
+    uint8_t prot[16] = {0x7e, 0x02, 1, 2, 3, 4, 5, 0x7e, 0x00, 0x42};
+    check_true("nas name protected RegAccept", strcmp(presec_nas_msg_name(prot, 10), "REGACCEPT") == 0);
+  }
+
   /* random keygen round trip */
   check_true("ecdh_keygen", presec_ecdh_keygen(sk, pk) == 0);
   presec_ecdh_pub_from_priv(sk, pk2);

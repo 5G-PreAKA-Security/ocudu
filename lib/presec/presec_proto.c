@@ -507,3 +507,32 @@ int presec_rrc_release_mac(const uint8_t kpreas[PRESEC_KEY_LEN], uint16_t rnti, 
   enc_rrc_reject_release(&e, "RRCRelease", rnti, ue_rrc_id, r, r_len);
   return presec_mac_enc(kpreas, &e, tag);
 }
+
+const char *presec_nas_msg_name(const uint8_t *pdu, size_t len)
+{
+  size_t i;
+  if (!pdu || len < 3 || pdu[0] != 0x7e)
+    return "OTHER";
+  i = (pdu[1] & 0x0f) ? 9 : 2; /* security protected: header (7) + inner EPD + SHT */
+  if (len <= i)
+    return "OTHER";
+  switch (pdu[i]) {
+    case 0x41: return "REGREQ";
+    case 0x42: return "REGACCEPT";
+    case 0x43: return "REGCOMPLETE";
+    case 0x44: return "REGREJECT";
+    case 0x45: return "DEREGREQ_UE";
+    case 0x46: return "DEREGACCEPT_UE";
+    case 0x54: return "CONFIGUPDATE";
+    case 0x56: return "AUTHREQ";
+    case 0x57: return "AUTHRESP";
+    case 0x58: return "AUTHREJECT";
+    case 0x59: return "AUTHFAILURE";
+    case 0x5d: return "SMC";
+    case 0x5e: return "SMCCOMPLETE";
+    case 0x5f: return "SMREJECT";
+    case 0x67: return "ULNASTRANSPORT";
+    case 0x68: return "DLNASTRANSPORT";
+    default: return "OTHER";
+  }
+}

@@ -47,6 +47,7 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
   CORO_BEGIN(ctx);
 
   logger.log_info("\"{}\" started...", name());
+  presec::ts("RRC_SETUP_REQ_RX", static_cast<unsigned>(context.c_rnti), 0); // T8: procedure starts on RRCSetupRequest
 
   // create SRB1
   create_srb1();
@@ -87,6 +88,9 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
   }
 
   rrc_setup_complete_msg = transaction.response().msg.c1().rrc_setup_complete();
+  presec::ts("RRC_SETUP_COMPLETE_RX",
+             static_cast<unsigned>(context.c_rnti),
+             rrc_setup_complete_msg.crit_exts.rrc_setup_complete().ded_nas_msg.length());
 
   // Store selected PLMN in the RRC UE context and in the CU-CP UE.
   // Note: The selected PLMN starts at 1.
@@ -140,6 +144,7 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
   // Notify metrics about new RRC connection.
   metrics_notifier.on_new_rrc_connection();
 
+  presec::ts("RRC_SETUP_COMPLETE_OK", static_cast<unsigned>(context.c_rnti), 0); // T8: accepted (after the presec check)
   send_initial_ue_msg();
 
   logger.log_info("\"{}\" finished successfully", name());
@@ -180,6 +185,13 @@ bool rrc_setup_procedure::send_rrc_setup()
     }
     logger.log_warning("PRESEC RRCSETUP_SIGN FAIL {}", presec_err);
     return false;
+  }
+  if (presec::measure()) { // T8: encoded RRCSetup size
+    byte_buffer   tmp;
+    asn1::bit_ref bref(tmp);
+    presec::ts("RRC_SETUP_TX",
+               static_cast<unsigned>(context.c_rnti),
+               dl_ccch_msg.pack(bref) == asn1::OCUDUASN_SUCCESS ? tmp.length() : 0);
   }
   rrc_ue.on_new_dl_ccch(dl_ccch_msg);
   return true;

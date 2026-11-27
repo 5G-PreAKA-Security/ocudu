@@ -1,6 +1,8 @@
 // presec: gNB-side glue for the Pre-Security Initial Access (V13) design.
 
 #include "presec_gnb.h"
+#include "ocudu/ocudulog/ocudulog.h"
+#include <atomic>
 
 using namespace ocudu;
 
@@ -58,4 +60,32 @@ std::string presec::to_hex(const uint8_t* data, size_t len)
   std::string out(2 * len, '0');
   presec_hex_encode(data, len, out.data());
   return out;
+}
+
+static std::atomic<bool> g_presec_measure{false};
+
+static void presec_gnb_crypto_ts(const char* name, uint64_t elapsed_ns, void* /*ctx*/)
+{
+  static ocudulog::basic_logger& log = ocudulog::fetch_basic_logger("RRC");
+  log.info("PRESEC_TS gNB CRYPTO_{} {} - {}", name, presec_monotonic_ns(), elapsed_ns);
+}
+
+void presec::set_measure(bool on)
+{
+  g_presec_measure = on;
+  presec_set_timing_cb(on ? presec_gnb_crypto_ts : nullptr, nullptr);
+}
+
+bool presec::measure()
+{
+  return g_presec_measure;
+}
+
+void presec::ts(const char* event, unsigned key, size_t bytes)
+{
+  if (!g_presec_measure) {
+    return;
+  }
+  static ocudulog::basic_logger& log = ocudulog::fetch_basic_logger("RRC");
+  log.info("PRESEC_TS gNB {} {} {:#x} {}", event, presec_monotonic_ns(), key, bytes);
 }

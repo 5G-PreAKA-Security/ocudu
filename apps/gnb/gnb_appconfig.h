@@ -36,6 +36,8 @@ struct presec_appconfig {
   bool        enabled = false;
   /// Ed25519 private key (PEM) of the gNB = sk_gNB_sig.
   std::string sk_sig_file;
+  /// T8: PRESEC_TS timing lines (independent of enabled).
+  bool measure = false;
 };
 
 struct gnb_appconfig {

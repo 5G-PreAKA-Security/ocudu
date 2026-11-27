@@ -49,4 +49,11 @@ presec_cell_t make_cell(const plmn_identity& plmn, tac_t tac, nr_cell_identity n
 /// Hex string of a byte buffer (for logging public values only, never keys).
 std::string to_hex(const uint8_t* data, size_t len);
 
+/// T8: enable PRESEC_TS lines (independent of enabled) and crypto timing.
+void set_measure(bool on);
+bool measure();
+
+/// T8: "PRESEC_TS gNB <event> <monotonic_ns> <key> <bytes>" (RRC logger, info), only when measure() is on.
+void ts(const char* event, unsigned key, size_t bytes);
+
 } // namespace ocudu::presec
