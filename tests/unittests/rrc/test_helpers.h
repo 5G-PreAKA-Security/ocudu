@@ -39,10 +39,12 @@ public:
   bool on_ul_nas_transport_message(const cu_cp_ul_nas_transport& msg) override
   {
     logger.info("Received UL NAS Transport message");
+    ul_nas_count++;
     return true;
   }
 
-  bool initial_ue_msg_received = false;
+  bool     initial_ue_msg_received = false;
+  unsigned ul_nas_count            = 0;
 
 private:
   bool                    ue_context_release_outcome = false;

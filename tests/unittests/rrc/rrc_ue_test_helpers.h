@@ -58,6 +58,8 @@ static security::security_context generate_security_context(ue_security_manager&
 struct rrc_ue_test_cell_params {
   std::vector<nr_band> bands            = {nr_band::n78};
   ntn_location_mapping location_mapping = {};
+  nr_cell_global_id_t  cgi              = {};
+  tac_t                tac              = 0;
 };
 
 /// Helper class to setup RRC UE for testing specific
@@ -110,6 +112,8 @@ protected:
     rrc_ue_create_msg.cu_cp_ue_notifier     = &ue_mng.find_ue(allocated_ue_index)->get_rrc_ue_cu_cp_ue_notifier();
     rrc_ue_create_msg.cell.bands            = cell_params.bands;
     rrc_ue_create_msg.cell.location_mapping = cell_params.location_mapping;
+    rrc_ue_create_msg.cell.cgi              = cell_params.cgi;
+    rrc_ue_create_msg.cell.tac              = cell_params.tac;
     rrc_ue_create_msg.cell.plmn_identity_list.push_back(plmn_identity::test_value());
     rrc_ue_create_msg.cell.timers.t301 = test_t301;
 
