@@ -575,11 +575,14 @@ static asn1::rrc_nr::sib1_s make_asn1_rrc_cell_sib1(const du_cell_config& du_cfg
     std::array<uint8_t, PRESEC_RRC_TLV_MAX_LEN>     ext{};
     presec_rrc_fields_t                             fields{};
     size_t                                          ext_len = 0;
-    ocudu_assert(presec_sib1_sign(presec::gnb_cfg().sk_sig.data(), &cell, sig.data()) == 0, "PRESEC SIB1 sign failed");
+    // Note: never put work inside ocudu_assert(): it is compiled out in Release builds (ASSERT_LEVEL=AUTO).
+    const int sign_rc = presec_sib1_sign(presec::gnb_cfg().sk_sig.data(), &cell, sig.data());
+    report_fatal_error_if_not(sign_rc == 0, "PRESEC SIB1_SIGN FAIL (sign)");
     fields.sig = sig.data();
     ext_len    = presec_rrc_tlv_encode(&fields, ext.data(), ext.size());
-    ocudu_assert(ext_len > 0, "PRESEC SIB1 TLV encode failed");
-    ocudu_assert(sib1.late_non_crit_ext.resize(ext_len), "PRESEC SIB1 extension alloc failed");
+    report_fatal_error_if_not(ext_len > 0, "PRESEC SIB1_SIGN FAIL (TLV encode)");
+    const bool resized = sib1.late_non_crit_ext.resize(ext_len);
+    report_fatal_error_if_not(resized, "PRESEC SIB1_SIGN FAIL (extension alloc)");
     std::copy(ext.begin(), ext.begin() + ext_len, sib1.late_non_crit_ext.begin());
     ocudulog::fetch_basic_logger("DU-MNG").info(
         "PRESEC SIB1_SIGN OK gnb_id={} nci={:#x} tac={} ext_bytes={}", cell.gnb_id, cell.nci, cell.tac, ext_len);
