@@ -221,6 +221,13 @@ void rrc_setup_procedure::send_initial_ue_msg()
     init_ue_msg.amf_set_id  = amf_id.amf_set_id;
   }
 
+  // presec 4.6: TH0_gNB to the AMF in InitialUEMessage (id-PreSecTH0).
+  if (context.presec.th0_gnb.has_value()) {
+    init_ue_msg.presec_th0 = context.presec.th0_gnb.value();
+    logger.log_info("PRESEC TH0_GNB_SENT th0={}",
+                    presec::to_hex(context.presec.th0_gnb->data(), context.presec.th0_gnb->size()));
+  }
+
   ngap_notifier.on_initial_ue_message(init_ue_msg);
 }
 

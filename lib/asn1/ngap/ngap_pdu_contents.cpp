@@ -20547,13 +20547,13 @@ void init_context_setup_resp_ies_container::to_json(json_writer& j) const
 uint32_t init_ue_msg_ies_o::idx_to_id(uint32_t idx)
 {
   static const uint32_t names[] = {85,  38,  121, 90,  26,  3,   112, 0,   171, 174, 201,
-                                   224, 225, 227, 245, 259, 333, 371, 402, 414, 427, 440};
-  return map_enum_number(names, 22, idx, "id");
+                                   224, 225, 227, 245, 259, 333, 371, 402, 414, 427, 440, 60000};
+  return map_enum_number(names, 23, idx, "id");
 }
 bool init_ue_msg_ies_o::is_id_valid(const uint32_t& id)
 {
   static const uint32_t names[] = {85,  38,  121, 90,  26,  3,   112, 0,   171, 174, 201,
-                                   224, 225, 227, 245, 259, 333, 371, 402, 414, 427, 440};
+                                   224, 225, 227, 245, 259, 333, 371, 402, 414, 427, 440, 60000};
   for (const auto& o : names) {
     if (o == id) {
       return true;
@@ -20607,6 +20607,8 @@ crit_e init_ue_msg_ies_o::get_crit(const uint32_t& id)
     case 427:
       return crit_e::ignore;
     case 440:
+      return crit_e::ignore;
+    case 60000:
       return crit_e::ignore;
     default:
       asn1::log_error("The id={} is not recognized", id);
@@ -20683,6 +20685,9 @@ init_ue_msg_ies_o::value_c init_ue_msg_ies_o::get_value(const uint32_t& id)
     case 440:
       ret.set(value_c::types::aun3_dev_access_info);
       break;
+    case 60000:
+      ret.set(value_c::types::presec_th0);
+      break;
     default:
       asn1::log_error("The id={} is not recognized", id);
   }
@@ -20734,6 +20739,8 @@ presence_e init_ue_msg_ies_o::get_presence(const uint32_t& id)
     case 427:
       return presence_e::optional;
     case 440:
+      return presence_e::optional;
+    case 60000:
       return presence_e::optional;
     default:
       asn1::log_error("The id={} is not recognized", id);
@@ -20811,6 +20818,9 @@ void init_ue_msg_ies_o::value_c::set(types::options e)
       break;
     case types::aun3_dev_access_info:
       c = aun3_dev_access_info_s{};
+      break;
+    case types::presec_th0:
+      c = fixed_octstring<32, true>{};
       break;
     case types::nulltype:
       break;
@@ -20928,6 +20938,11 @@ aun3_dev_access_info_s& init_ue_msg_ies_o::value_c::aun3_dev_access_info()
   assert_choice_type(types::aun3_dev_access_info, type_, "Value");
   return c.get<aun3_dev_access_info_s>();
 }
+fixed_octstring<32, true>& init_ue_msg_ies_o::value_c::presec_th0()
+{
+  assert_choice_type(types::presec_th0, type_, "Value");
+  return c.get<fixed_octstring<32, true>>();
+}
 const uint64_t& init_ue_msg_ies_o::value_c::ran_ue_ngap_id() const
 {
   assert_choice_type(types::ran_ue_ngap_id, type_, "Value");
@@ -21038,6 +21053,11 @@ const aun3_dev_access_info_s& init_ue_msg_ies_o::value_c::aun3_dev_access_info()
   assert_choice_type(types::aun3_dev_access_info, type_, "Value");
   return c.get<aun3_dev_access_info_s>();
 }
+const fixed_octstring<32, true>& init_ue_msg_ies_o::value_c::presec_th0() const
+{
+  assert_choice_type(types::presec_th0, type_, "Value");
+  return c.get<fixed_octstring<32, true>>();
+}
 void init_ue_msg_ies_o::value_c::to_json(json_writer& j) const
 {
   j.start_obj();
@@ -21121,6 +21141,9 @@ void init_ue_msg_ies_o::value_c::to_json(json_writer& j) const
       j.write_fieldname("AUN3DeviceAccessInfo");
       c.get<aun3_dev_access_info_s>().to_json(j);
       break;
+    case types::presec_th0:
+      j.write_str("OCTET STRING", c.get<fixed_octstring<32, true>>().to_string());
+      break;
     default:
       log_invalid_choice_id(type_, "init_ue_msg_ies_o::value_c");
   }
@@ -21195,6 +21218,9 @@ OCUDUASN_CODE init_ue_msg_ies_o::value_c::pack(bit_ref& bref) const
       break;
     case types::aun3_dev_access_info:
       HANDLE_CODE(c.get<aun3_dev_access_info_s>().pack(bref));
+      break;
+    case types::presec_th0:
+      HANDLE_CODE((c.get<fixed_octstring<32, true>>().pack(bref)));
       break;
     default:
       log_invalid_choice_id(type_, "init_ue_msg_ies_o::value_c");
@@ -21272,6 +21298,9 @@ OCUDUASN_CODE init_ue_msg_ies_o::value_c::unpack(cbit_ref& bref)
     case types::aun3_dev_access_info:
       HANDLE_CODE(c.get<aun3_dev_access_info_s>().unpack(bref));
       break;
+    case types::presec_th0:
+      HANDLE_CODE((c.get<fixed_octstring<32, true>>().unpack(bref)));
+      break;
     default:
       log_invalid_choice_id(type_, "init_ue_msg_ies_o::value_c");
       return OCUDUASN_ERROR_DECODE_FAIL;
@@ -21302,8 +21331,9 @@ const char* init_ue_msg_ies_o::value_c::types_opts::to_string() const
                                 "MobileIABNodeIndication",
                                 "Partially-Allowed-NSSAI",
                                 "ERedCapIndication",
-                                "AUN3DeviceAccessInfo"};
-  return convert_enum_idx(names, 22, value, "init_ue_msg_ies_o::value_c::types");
+                                "AUN3DeviceAccessInfo",
+                                "OCTET STRING"};
+  return convert_enum_idx(names, 23, value, "init_ue_msg_ies_o::value_c::types");
 }
 uint8_t init_ue_msg_ies_o::value_c::types_opts::to_number() const
 {
@@ -21341,6 +21371,7 @@ OCUDUASN_CODE init_ue_msg_ies_container::pack(bit_ref& bref) const
   nof_ies += partially_allowed_nssai_present ? 1 : 0;
   nof_ies += e_red_cap_ind_present ? 1 : 0;
   nof_ies += aun3_dev_access_info_present ? 1 : 0;
+  nof_ies += presec_th0_present ? 1 : 0;
   pack_length(bref, nof_ies, 0u, 65535u, true);
 
   {
@@ -21474,6 +21505,12 @@ OCUDUASN_CODE init_ue_msg_ies_container::pack(bit_ref& bref) const
     HANDLE_CODE(crit_e{crit_e::ignore}.pack(bref));
     varlength_field_pack_guard varlen_scope(bref, true);
     HANDLE_CODE(aun3_dev_access_info.pack(bref));
+  }
+  if (presec_th0_present) {
+    HANDLE_CODE(pack_integer(bref, (uint32_t)60000, (uint32_t)0u, (uint32_t)65535u, false, true));
+    HANDLE_CODE(crit_e{crit_e::ignore}.pack(bref));
+    varlength_field_pack_guard varlen_scope(bref, true);
+    HANDLE_CODE(presec_th0.pack(bref));
   }
 
   return OCUDUASN_SUCCESS;
@@ -21624,6 +21661,12 @@ OCUDUASN_CODE init_ue_msg_ies_container::unpack(cbit_ref& bref)
         HANDLE_CODE(aun3_dev_access_info.unpack(bref));
         break;
       }
+      case 60000: {
+        presec_th0_present = true;
+        varlength_field_unpack_guard varlen_scope(bref, true);
+        HANDLE_CODE(presec_th0.unpack(bref));
+        break;
+      }
       default:
         asn1::log_error("Unpacked object ID={} is not recognized\n", id);
         return OCUDUASN_ERROR_DECODE_FAIL;
@@ -21748,6 +21791,11 @@ void init_ue_msg_ies_container::to_json(json_writer& j) const
     j.write_int("id", 440);
     j.write_str("criticality", "ignore");
     aun3_dev_access_info.to_json(j);
+  }
+  if (presec_th0_present) {
+    j.write_int("id", 60000);
+    j.write_str("criticality", "ignore");
+    j.write_str("Value", presec_th0.to_string());
   }
   j.end_obj();
 }

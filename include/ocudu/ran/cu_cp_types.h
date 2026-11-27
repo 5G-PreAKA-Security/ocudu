@@ -16,6 +16,7 @@
 #include "ocudu/ran/tac.h"
 #include "ocudu/ran/tai.h"
 #include "fmt/base.h"
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <type_traits>
@@ -149,6 +150,8 @@ struct cu_cp_initial_ue_message {
   cu_cp_user_location_info_nr    user_location_info;
   std::optional<five_g_s_tmsi_t> five_g_s_tmsi;
   std::optional<uint16_t>        amf_set_id;
+  /// presec (V13): TH0_gNB, sent as NGAP IE id-PreSecTH0 (60000). Set only when presec is enabled.
+  std::optional<std::array<uint8_t, 32>> presec_th0;
 };
 
 struct cu_cp_ul_nas_transport {

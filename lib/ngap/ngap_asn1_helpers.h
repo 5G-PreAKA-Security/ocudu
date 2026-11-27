@@ -148,6 +148,12 @@ inline void fill_asn1_initial_ue_message(asn1::ngap::init_ue_msg_s&      asn1_ms
     asn1_msg->amf_set_id.from_number(msg.amf_set_id.value());
   }
 
+  // presec (V13): TH0_gNB, IE id-PreSecTH0 (60000), criticality ignore.
+  if (msg.presec_th0.has_value()) {
+    asn1_msg->presec_th0_present = true;
+    std::copy(msg.presec_th0->begin(), msg.presec_th0->end(), asn1_msg->presec_th0.begin());
+  }
+
   // TODO: Add missing optional values.
 }
 

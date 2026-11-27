@@ -3432,6 +3432,7 @@ struct init_ue_msg_ies_o {
         partially_allowed_nssai,
         e_red_cap_ind,
         aun3_dev_access_info,
+        presec_th0, // presec (V13): id-PreSecTH0 = 60000, not in TS 38.413
         nulltype
       } value;
       typedef uint8_t number_type;
@@ -3471,6 +3472,7 @@ struct init_ue_msg_ies_o {
     partially_allowed_nssai_l&                 partially_allowed_nssai();
     e_red_cap_ind_e&                           e_red_cap_ind();
     aun3_dev_access_info_s&                    aun3_dev_access_info();
+    fixed_octstring<32, true>&                 presec_th0();
     const uint64_t&                            ran_ue_ngap_id() const;
     const unbounded_octstring<true>&           nas_pdu() const;
     const user_location_info_c&                user_location_info() const;
@@ -3493,6 +3495,7 @@ struct init_ue_msg_ies_o {
     const partially_allowed_nssai_l&           partially_allowed_nssai() const;
     const e_red_cap_ind_e&                     e_red_cap_ind() const;
     const aun3_dev_access_info_s&              aun3_dev_access_info() const;
+    const fixed_octstring<32, true>&           presec_th0() const;
 
   private:
     types             type_;
@@ -3526,6 +3529,7 @@ struct init_ue_msg_ies_container {
   bool                                partially_allowed_nssai_present           = false;
   bool                                e_red_cap_ind_present                     = false;
   bool                                aun3_dev_access_info_present              = false;
+  bool                                presec_th0_present                        = false; // presec (V13)
   uint64_t                            ran_ue_ngap_id;
   unbounded_octstring<true>           nas_pdu;
   user_location_info_c                user_location_info;
@@ -3548,6 +3552,7 @@ struct init_ue_msg_ies_container {
   partially_allowed_nssai_l           partially_allowed_nssai;
   e_red_cap_ind_e                     e_red_cap_ind;
   aun3_dev_access_info_s              aun3_dev_access_info;
+  fixed_octstring<32, true>           presec_th0; // presec (V13): TH0_gNB, id 60000
 
   // sequence methods
   OCUDUASN_CODE pack(bit_ref& bref) const;

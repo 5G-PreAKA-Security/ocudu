@@ -37,3 +37,9 @@ gtest_discover_tests(asn1_ngap_test)
 add_executable(asn1_cause_conversion_test asn1_cause_conversion_test.cpp)
 target_link_libraries(asn1_cause_conversion_test ngap_asn1 f1ap_asn1 e1ap_asn1 ocudu_f1ap_common ocudulog ocudu_ran ocudu_support GTest::gtest GTest::gtest_main)
 gtest_discover_tests(asn1_cause_conversion_test)
+
+# presec (V13) T5: NGAP id-PreSecTH0 in InitialUEMessage
+add_executable(asn1_ngap_presec_test asn1_ngap_presec_test.cpp)
+target_include_directories(asn1_ngap_presec_test PRIVATE ${CMAKE_SOURCE_DIR}/tests/unittests/presec)
+target_link_libraries(asn1_ngap_presec_test ngap_asn1 ocudulog ocudu_support GTest::gtest GTest::gtest_main)
+gtest_discover_tests(asn1_ngap_presec_test)
