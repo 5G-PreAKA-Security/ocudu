@@ -245,6 +245,10 @@ void rrc_setup_procedure::send_initial_ue_msg()
   // presec 4.6: TH0_gNB to the AMF in InitialUEMessage (id-PreSecTH0).
   if (context.presec.th0_gnb.has_value()) {
     init_ue_msg.presec_th0 = context.presec.th0_gnb.value();
+    if (presec::test_hook("corrupt_ngap_th0")) { // T9 N10: misbehaving gNB -> the AMF TH0 binding check must fail
+      (*init_ue_msg.presec_th0)[0] ^= 0x01;
+      logger.log_warning("PRESEC TEST_HOOK corrupt_ngap_th0: TH0_gNB in InitialUEMessage corrupted");
+    }
     logger.log_info("PRESEC TH0_GNB_SENT th0={}",
                     presec::to_hex(context.presec.th0_gnb->data(), context.presec.th0_gnb->size()));
   }

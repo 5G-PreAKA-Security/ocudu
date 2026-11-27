@@ -50,7 +50,8 @@ presec_cell_t make_cell(const plmn_identity& plmn, tac_t tac, nr_cell_identity n
 std::string to_hex(const uint8_t* data, size_t len);
 
 /// T9: negative-test hooks: "rrc_reject" (answer RRCSetupRequest with RRCReject), "strip_release_protection"
-/// (send the pre-AS RRCRelease unprotected). Comma list; unknown names -> false.
+/// (send the pre-AS RRCRelease unprotected), "corrupt_ngap_th0" (flip a bit of TH0_gNB in InitialUEMessage).
+/// Comma list; unknown names -> false.
 bool set_test_hooks(const std::string& list, std::string& err);
 bool test_hook(const char* name);
 

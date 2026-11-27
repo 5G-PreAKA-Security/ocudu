@@ -96,7 +96,7 @@ static std::set<std::string> g_presec_hooks;
 
 bool presec::set_test_hooks(const std::string& list, std::string& err)
 {
-  static const std::set<std::string> known = {"rrc_reject", "strip_release_protection"};
+  static const std::set<std::string> known = {"rrc_reject", "strip_release_protection", "corrupt_ngap_th0"};
   g_presec_hooks.clear();
   std::stringstream ss(list);
   std::string       h;
