@@ -14,9 +14,43 @@
 #include "ocudu/rrc/rrc_ue.h"
 #include "ocudu/rrc/rrc_ue_capabilities.h"
 #include "ocudu/rrc/rrc_ue_config.h"
+#include "presec_crypto.h"
 #include <array>
 
 namespace ocudu::ocucp {
+
+/// presec (V13) per-UE RRC state. Only used when presec is enabled.
+struct rrc_ue_presec_context {
+  /// RRCSetup with presec fields was sent; RRCSetupComplete must carry a valid tag.
+  bool setup_sent = false;
+  /// KpreAS derived and RRCSetupComplete verified: DL/UL InformationTransfer carry tags.
+  bool kpreas_valid = false;
+  /// RRC SecurityModeComplete received: PDCP integrity took over, KpreAS erased.
+  bool as_active = false;
+  /// UE_RRC_ID = 39-bit randomValue of RRCSetupRequest.
+  uint64_t                                ue_rrc_id = 0;
+  std::array<uint8_t, PRESEC_ECDH_SK_LEN> sk_gnb_eph_rrc{};
+  std::array<uint8_t, PRESEC_ECDH_PK_LEN> pk_gnb_eph_rrc{};
+  std::array<uint8_t, PRESEC_NONCE_LEN>   nonce_gnb_rrc{};
+  std::array<uint8_t, PRESEC_KEY_LEN>     kpreas{};
+  /// TH0_gNB, sent to the AMF in InitialUEMessage.
+  std::optional<std::array<uint8_t, PRESEC_HASH_LEN>> th0_gnb;
+
+  void erase_eph() { presec_cleanse(sk_gnb_eph_rrc.data(), sk_gnb_eph_rrc.size()); }
+  void erase_kpreas()
+  {
+    presec_cleanse(kpreas.data(), kpreas.size());
+    kpreas_valid = false;
+  }
+  rrc_ue_presec_context() = default;
+  rrc_ue_presec_context(const rrc_ue_presec_context&)            = delete;
+  rrc_ue_presec_context& operator=(const rrc_ue_presec_context&) = delete;
+  ~rrc_ue_presec_context()
+  {
+    erase_eph();
+    erase_kpreas();
+  }
+};
 
 /// Holds the RRC UE context used by the UE object and all its procedures.
 class rrc_ue_context_t
@@ -43,6 +77,7 @@ public:
   std::variant<uint64_t, asn1::fixed_bitstring<39>>
                                                   setup_ue_id; ///< this is either a random value or the 5G-S-TMSI-PART1
   establishment_cause_t                           connection_cause;
+  rrc_ue_presec_context                           presec; ///< presec (V13) state
   rrc_ue_srb_pdcp_manager&                        pdcp_manager;
   std::array<rrc_ue_pdcp_notifier*, MAX_NOF_SRBS> pdcp_notifiers = {};
 

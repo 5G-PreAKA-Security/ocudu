@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BSD-3-Clause-Open-MPI
 // Portions of this file may implement 3GPP specifications, which may be subject to additional licensing requirements.
 
+#include "rrc_ue_presec.h"
 #include "procedures/rrc_reconfiguration_procedure.h"
 #include "procedures/rrc_reestablishment_procedure.h"
 #include "procedures/rrc_resume_procedure.h"
@@ -283,6 +284,11 @@ void rrc_ue_impl::handle_pdu(const srb_id_t srb_id, byte_buffer rrc_pdu, bool in
         handle_illegal_pdu_integrity(ul_dcch_msg.msg.c1().type().to_string(), integrity_verified);
         return;
       }
+      // presec 4.10: AS security is active, PDCP integrity takes over from the KpreAS tags.
+      if (context.presec.kpreas_valid) {
+        presec_rrc::on_as_security_active(context);
+        logger.log_info("PRESEC AS_SECURITY_ACTIVE OK (KpreAS erased)");
+      }
       handle_rrc_transaction_complete(ul_dcch_msg, ul_dcch_msg.msg.c1().security_mode_complete().rrc_transaction_id);
       break;
     case ul_dcch_msg_type_c::c1_c_::types_opts::security_mode_fail:
@@ -385,6 +391,18 @@ void rrc_ue_impl::handle_security_mode_complete(const asn1::rrc_nr::security_mod
 
 void rrc_ue_impl::handle_ul_info_transfer(const ul_info_transfer_ies_s& ul_info_transfer)
 {
+  // presec 4.10: verify rrc_mac before AS security; drop and release on failure (fail closed).
+  if (presec_rrc::info_transfer_tag_required(context)) {
+    std::string presec_err;
+    if (!presec_rrc::verify_ul_info_transfer_tag(context, ul_info_transfer, presec_err)) {
+      logger.log_warning("PRESEC UL_INFO_MAC_FAIL {} (message dropped, UE released)", presec_err);
+      cancel_all_transactions();
+      on_ue_release_required(ngap_cause_radio_network_t::unspecified);
+      return;
+    }
+    logger.log_debug("PRESEC UL_INFO_MAC OK");
+  }
+
   cu_cp_ul_nas_transport ul_nas_msg      = {};
   ul_nas_msg.ue_index                    = context.ue_index;
   ul_nas_msg.nas_pdu                     = ul_info_transfer.ded_nas_msg.copy();
@@ -431,6 +449,17 @@ void rrc_ue_impl::handle_dl_nas_transport_message(byte_buffer nas_pdu)
   dl_info_transfer_ies_s& dl_info_transfer =
       dl_dcch_msg.msg.set_c1().set_dl_info_transfer().crit_exts.set_dl_info_transfer();
   dl_info_transfer.ded_nas_msg = nas_pdu.copy();
+
+  // presec 4.10: rrc_mac over the NAS PDU before AS security.
+  if (presec_rrc::info_transfer_tag_required(context)) {
+    std::string presec_err;
+    if (!presec_rrc::add_dl_info_transfer_tag(context, dl_info_transfer, presec_err)) {
+      logger.log_error("PRESEC DL_INFO_MAC FAIL {} (message not sent, UE released)", presec_err);
+      on_ue_release_required(ngap_cause_radio_network_t::unspecified);
+      return;
+    }
+    logger.log_debug("PRESEC DL_INFO_MAC OK");
+  }
 
   if (context.pdcp_manager.has_srb(srb_id_t::srb2)) {
     send_dl_dcch(srb_id_t::srb2, dl_dcch_msg);

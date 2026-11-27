@@ -5,6 +5,8 @@
 #include "rrc_setup_procedure.h"
 #include "../rrc_asn1_helpers.h"
 #include "ue/rrc_asn1_converters.h"
+#include "../rrc_ue_presec.h"
+#include "presec_gnb.h"
 #include "ocudu/adt/format.h"
 #include "ocudu/asn1/rrc_nr/dl_ccch_msg.h"
 #include "ocudu/ran/cause/common.h"
@@ -53,7 +55,12 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
   transaction = event_mng.transactions.create_transaction(procedure_timeout);
 
   // send RRC setup to UE
-  send_rrc_setup();
+  if (!send_rrc_setup()) {
+    // presec fail closed (4.4): the RRCSetup could not be protected.
+    metrics_notifier.on_failed_rrc_connection_establishment(establishment_fail_cause_t::network_reject);
+    rrc_ue.on_ue_release_required(ngap_cause_radio_network_t::unspecified);
+    CORO_EARLY_RETURN();
+  }
 
   // Await UE response
   CORO_AWAIT(transaction);
@@ -92,6 +99,19 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
   }
 
   selected_plmn = context.cell.plmn_identity_list[sel_plmn_id - 1];
+
+  // presec 4.6: derive KpreAS and TH0_gNB, verify AuthTag_RRC_Complete before anything else is done for this UE.
+  if (presec::enabled()) {
+    std::string presec_err;
+    if (!presec_rrc::verify_rrc_setup_complete(
+            context, rrc_setup_complete_msg.crit_exts.rrc_setup_complete(), selected_plmn, presec_err)) {
+      logger.log_warning("PRESEC RRC_COMPLETE_MAC_FAIL {}", presec_err);
+      metrics_notifier.on_failed_rrc_connection_establishment(establishment_fail_cause_t::network_reject);
+      rrc_ue.on_ue_release_required(ngap_cause_radio_network_t::unspecified);
+      CORO_EARLY_RETURN();
+    }
+    logger.log_info("PRESEC RRC_COMPLETE_MAC OK (KpreAS derived, TH0_gNB stored)");
+  }
 
   // Notify the CU-CP about the selected PLMN.
   if (!cu_cp_notifier.on_ue_setup_complete_received(selected_plmn)) {
@@ -137,16 +157,32 @@ void rrc_setup_procedure::create_srb1()
   srb_notifier.create_srb(srb1_msg);
 }
 
-void rrc_setup_procedure::send_rrc_setup()
+bool rrc_setup_procedure::send_rrc_setup()
 {
   dl_ccch_msg_s dl_ccch_msg;
   dl_ccch_msg.msg.set_c1().set_rrc_setup();
   rrc_setup_s& rrc_setup = dl_ccch_msg.msg.c1().rrc_setup();
   if (!fill_asn1_rrc_setup_msg(rrc_setup, du_to_cu_container, transaction.id())) {
     logger.log_warning("ASN1 RRC setup message fill failed");
-    return;
+    return true; // baseline behaviour: no RRCSetup is sent, the transaction times out
+  }
+  // presec 4.4: pk_gNB_eph_rrc, nonce_gNB_rrc, Sig_gNB_rrc in lateNonCriticalExtension.
+  if (presec::enabled()) {
+    std::string presec_err;
+    if (is_reestablishment_fallback || is_resume_fallback) {
+      presec_err = "FALLBACK_UNSUPPORTED (RRCSetup as reestablishment/resume fallback is out of scope)";
+    } else if (presec_rrc::add_rrc_setup_fields(context, rrc_setup.crit_exts.rrc_setup(), presec_err)) {
+      logger.log_info("PRESEC RRCSETUP_SIGN OK ue_rrc_id={:#x} ext_bytes={}",
+                      context.presec.ue_rrc_id,
+                      rrc_setup.crit_exts.rrc_setup().late_non_crit_ext.size());
+      rrc_ue.on_new_dl_ccch(dl_ccch_msg);
+      return true;
+    }
+    logger.log_warning("PRESEC RRCSETUP_SIGN FAIL {}", presec_err);
+    return false;
   }
   rrc_ue.on_new_dl_ccch(dl_ccch_msg);
+  return true;
 }
 
 void rrc_setup_procedure::send_initial_ue_msg()

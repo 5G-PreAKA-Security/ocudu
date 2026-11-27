@@ -73,7 +73,8 @@ private:
   void create_srb1();
 
   /// \remark Send RRC Setup, see section 5.3.3 in TS 36.331.
-  void send_rrc_setup();
+  /// Returns false only if presec is enabled and the presec fields could not be added (fail closed).
+  bool send_rrc_setup();
 
   /// \remark Forward the Initial UE Message to the NGAP
   void send_initial_ue_msg();
