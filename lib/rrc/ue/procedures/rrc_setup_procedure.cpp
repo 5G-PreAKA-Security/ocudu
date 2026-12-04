@@ -56,6 +56,17 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
     CORO_EARLY_RETURN();
   }
 
+  // Part B attack emulation: an attacker's RRCReject reaches the UE before the gNB's RRCSetup (race on SRB0).
+  // Unprotected: the attacker has no gNB key. The legitimate procedure continues unchanged.
+  if (presec::attack_inject() == "rrcreject") {
+    dl_ccch_msg_s     attack_msg;
+    rrc_reject_ies_s& reject = attack_msg.msg.set_c1().set_rrc_reject().crit_exts.set_rrc_reject();
+    reject.wait_time_present = true;
+    reject.wait_time         = 16; // s (RejectWaitTime, TS 38.331)
+    logger.log_warning("ATTACK inject_rrcreject: unprotected RRCReject (waitTime 16 s) sent before the RRCSetup");
+    rrc_ue.on_new_dl_ccch(attack_msg);
+  }
+
   // create SRB1
   create_srb1();
 

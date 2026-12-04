@@ -68,6 +68,11 @@ std::string to_hex(const uint8_t* data, size_t len);
 bool set_test_hooks(const std::string& list, std::string& err);
 bool test_hook(const char* name);
 
+/// Part B (branch presec-v13-attacks): downlink injection emulating an attacker: "" (off), "rrcrelease", "rrcreject".
+/// Unknown values -> false. Independent of enabled(): the same injection runs against baseline and presec.
+bool set_attack(const std::string& inject, std::string& err);
+const std::string& attack_inject();
+
 /// Run every presec primitive once on throw-away keys, so that OpenSSL's one-time set-up (algorithm fetch,
 /// random generator) is not paid by the first attach. Call before set_measure() (no CRYPTO_ lines) and
 /// before the DU and CU-CP are created. Returns false if a primitive fails; elapsed_ns = wall time.
