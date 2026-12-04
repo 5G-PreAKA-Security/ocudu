@@ -446,6 +446,17 @@ void rrc_ue_impl::handle_dl_nas_transport_message(byte_buffer nas_pdu)
     return;
   }
 
+  // Part B attack emulation: an attacker's RRCRelease reaches the UE right before the first DLInformationTransfer
+  // (between RRCSetup and AS security). Unprotected: no KpreAS / gNB key. The gNB's own state is not changed.
+  if (presec::attack_inject() == "rrcrelease" && !context.presec.attack_release_injected &&
+      context.pdcp_manager.has_srb(srb_id_t::srb1) && !context.pdcp_manager.has_srb(srb_id_t::srb2)) {
+    context.presec.attack_release_injected = true;
+    dl_dcch_msg_s attack_msg;
+    attack_msg.msg.set_c1().set_rrc_release().crit_exts.set_rrc_release();
+    logger.log_warning("ATTACK inject_rrcrelease: unprotected RRCRelease sent before the first DLInformationTransfer");
+    send_dl_dcch(srb_id_t::srb1, attack_msg);
+  }
+
   dl_dcch_msg_s           dl_dcch_msg;
   dl_info_transfer_ies_s& dl_info_transfer =
       dl_dcch_msg.msg.set_c1().set_dl_info_transfer().crit_exts.set_dl_info_transfer();

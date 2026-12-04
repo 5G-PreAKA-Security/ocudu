@@ -27,6 +27,8 @@ struct rrc_ue_presec_context {
   bool kpreas_valid = false;
   /// RRC SecurityModeComplete received: PDCP integrity took over, KpreAS erased.
   bool as_active = false;
+  /// Part B attack emulation: the injected RRCRelease was sent (once per UE).
+  bool attack_release_injected = false;
   /// UE_RRC_ID = 39-bit randomValue of RRCSetupRequest.
   uint64_t                                ue_rrc_id = 0;
   std::array<uint8_t, PRESEC_ECDH_SK_LEN> sk_gnb_eph_rrc{};

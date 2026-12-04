@@ -118,3 +118,21 @@ bool presec::test_hook(const char* name)
 {
   return !g_presec_hooks.empty() && g_presec_hooks.count(name) != 0;
 }
+
+// Part B attack emulation (branch presec-v13-attacks)
+static std::string g_attack_inject;
+
+bool presec::set_attack(const std::string& inject, std::string& err)
+{
+  if (!inject.empty() && inject != "rrcrelease" && inject != "rrcreject") {
+    err = "unknown attack.inject '" + inject + "' (rrcrelease | rrcreject)";
+    return false;
+  }
+  g_attack_inject = inject;
+  return true;
+}
+
+const std::string& presec::attack_inject()
+{
+  return g_attack_inject;
+}

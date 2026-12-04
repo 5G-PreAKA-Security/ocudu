@@ -55,6 +55,11 @@ std::string to_hex(const uint8_t* data, size_t len);
 bool set_test_hooks(const std::string& list, std::string& err);
 bool test_hook(const char* name);
 
+/// Part B (branch presec-v13-attacks): downlink injection emulating an attacker: "" (off), "rrcrelease", "rrcreject".
+/// Unknown values -> false. Independent of enabled(): the same injection runs against baseline and presec.
+bool set_attack(const std::string& inject, std::string& err);
+const std::string& attack_inject();
+
 /// T8: enable PRESEC_TS lines (independent of enabled) and crypto timing.
 void set_measure(bool on);
 bool measure();

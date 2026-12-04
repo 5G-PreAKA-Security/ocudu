@@ -60,6 +60,11 @@ void ocudu::configure_cli11_with_gnb_appconfig_schema(CLI::App& app, gnb_appconf
   add_option(*presec_subcmd, "--test_hook", gnb_cfg.presec_cfg.test_hook, "T9 negative-test hooks (comma list)")
       ->capture_default_str();
 
+  // presec Part B attack emulation (branch presec-v13-attacks): downlink injection of an attacker's message.
+  CLI::App* attack_subcmd = add_subcommand(app, "attack", "presec Part B attack emulation")->configurable();
+  add_option(*attack_subcmd, "--inject", gnb_cfg.attack_cfg.inject, "rrcrelease | rrcreject (empty = off)")
+      ->capture_default_str();
+
   // Loggers section.
   configure_cli11_with_logger_appconfig_schema(app, gnb_cfg.log_cfg);
 

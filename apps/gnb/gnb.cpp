@@ -329,6 +329,16 @@ int main(int argc, char** argv)
     if (gnb_cfg.presec_cfg.measure) {
       gnb_logger.info("PRESEC MEASURE on (PRESEC_TS lines)");
     }
+    if (!presec::set_attack(gnb_cfg.attack_cfg.inject, presec_err)) {
+      gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
+      report_error("PRESEC INIT FAIL {}\n", presec_err);
+    }
+    if (!gnb_cfg.attack_cfg.inject.empty()) {
+      gnb_logger.warning("ATTACK MODE inject={} (presec Part B emulation of a false base station / overshadowing, "
+                         "never in normal operation)",
+                         gnb_cfg.attack_cfg.inject);
+      fmt::println("ATTACK MODE inject={} (Part B emulation)", gnb_cfg.attack_cfg.inject);
+    }
     if (presec::enabled()) {
       const auto& pk = presec::gnb_cfg().pk_sig;
       gnb_logger.info("PRESEC INIT OK enabled=1 gnb_id_bit_length={} pk_gNB_sig={}",

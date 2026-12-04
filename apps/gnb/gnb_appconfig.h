@@ -42,6 +42,13 @@ struct presec_appconfig {
   std::string test_hook;
 };
 
+/// presec Part B: attack emulation (never in normal operation; branch presec-v13-attacks only).
+struct attack_appconfig {
+  /// Downlink injection: "" (off), "rrcrelease" (unprotected RRCRelease right before the first DLInformationTransfer,
+  /// i.e. between RRCSetup and AS security) or "rrcreject" (unprotected RRCReject right before the RRCSetup).
+  std::string inject;
+};
+
 struct gnb_appconfig {
   /// Default constructor to update the log filename.
   gnb_appconfig() { log_cfg.filename = "/tmp/gnb.log"; }
@@ -67,6 +74,8 @@ struct gnb_appconfig {
   bool enable_dryrun = false;
   /// presec configuration.
   presec_appconfig presec_cfg;
+  /// presec Part B attack emulation.
+  attack_appconfig attack_cfg;
 };
 
 } // namespace ocudu
