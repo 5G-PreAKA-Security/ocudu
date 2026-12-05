@@ -120,16 +120,36 @@ bool presec::test_hook(const char* name)
 }
 
 // Part B attack emulation (branch presec-v13-attacks)
-static std::string g_attack_inject;
+static std::string                         g_attack_inject;
+static bool                                g_attack_rogue = false;
+static bool                                g_attack_sib1_set = false;
+static std::array<uint8_t, PRESEC_SIG_LEN> g_attack_sib1_sig{};
 
-bool presec::set_attack(const std::string& inject, std::string& err)
+bool presec::set_attack(const std::string& inject, bool rogue, const std::string& sib1_sig_hex, std::string& err)
 {
   if (!inject.empty() && inject != "rrcrelease" && inject != "rrcreject") {
     err = "unknown attack.inject '" + inject + "' (rrcrelease | rrcreject)";
     return false;
   }
-  g_attack_inject = inject;
+  if (!sib1_sig_hex.empty() &&
+      presec_hex_decode(sib1_sig_hex.c_str(), g_attack_sib1_sig.data(), g_attack_sib1_sig.size()) != 0) {
+    err = "attack.sib1_sig must be 128 hex characters";
+    return false;
+  }
+  g_attack_inject   = inject;
+  g_attack_rogue    = rogue;
+  g_attack_sib1_set = !sib1_sig_hex.empty();
   return true;
+}
+
+bool presec::attack_rogue()
+{
+  return g_attack_rogue;
+}
+
+const uint8_t* presec::attack_sib1_sig()
+{
+  return g_attack_sib1_set ? g_attack_sib1_sig.data() : nullptr;
 }
 
 const std::string& presec::attack_inject()

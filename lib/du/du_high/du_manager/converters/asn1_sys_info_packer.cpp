@@ -576,8 +576,14 @@ static asn1::rrc_nr::sib1_s make_asn1_rrc_cell_sib1(const du_cell_config& du_cfg
     presec_rrc_fields_t                             fields{};
     size_t                                          ext_len = 0;
     // Note: never put work inside ocudu_assert(): it is compiled out in Release builds (ASSERT_LEVEL=AUTO).
-    const int sign_rc = presec_sib1_sign(presec::gnb_cfg().sk_sig.data(), &cell, sig.data());
-    report_fatal_error_if_not(sign_rc == 0, "PRESEC SIB1_SIGN FAIL (sign)");
+    if (const uint8_t* replayed = presec::attack_sib1_sig()) {
+      // Part B A2: the attacker broadcasts the SIB1 signature captured from the legitimate cell (no gNB key needed).
+      std::copy(replayed, replayed + PRESEC_SIG_LEN, sig.begin());
+      ocudulog::fetch_basic_logger("DU-MNG").warning("ATTACK sib1_sig: replayed SIB1 signature broadcast");
+    } else {
+      const int sign_rc = presec_sib1_sign(presec::gnb_cfg().sk_sig.data(), &cell, sig.data());
+      report_fatal_error_if_not(sign_rc == 0, "PRESEC SIB1_SIGN FAIL (sign)");
+    }
     fields.sig = sig.data();
     ext_len    = presec_rrc_tlv_encode(&fields, ext.data(), ext.size());
     report_fatal_error_if_not(ext_len > 0, "PRESEC SIB1_SIGN FAIL (TLV encode)");

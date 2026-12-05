@@ -64,6 +64,10 @@ void ocudu::configure_cli11_with_gnb_appconfig_schema(CLI::App& app, gnb_appconf
   CLI::App* attack_subcmd = add_subcommand(app, "attack", "presec Part B attack emulation")->configurable();
   add_option(*attack_subcmd, "--inject", gnb_cfg.attack_cfg.inject, "rrcrelease | rrcreject (empty = off)")
       ->capture_default_str();
+  add_option(*attack_subcmd, "--rogue", gnb_cfg.attack_cfg.rogue, "rogue gNB: serve UEs without presec as plain UEs")
+      ->capture_default_str();
+  add_option(*attack_subcmd, "--sib1_sig", gnb_cfg.attack_cfg.sib1_sig, "replayed SIB1 signature (128 hex chars)")
+      ->capture_default_str();
 
   // Loggers section.
   configure_cli11_with_logger_appconfig_schema(app, gnb_cfg.log_cfg);

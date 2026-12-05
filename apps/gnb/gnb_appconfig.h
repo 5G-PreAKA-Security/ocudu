@@ -47,6 +47,12 @@ struct attack_appconfig {
   /// Downlink injection: "" (off), "rrcrelease" (unprotected RRCRelease right before the first DLInformationTransfer,
   /// i.e. between RRCSetup and AS security) or "rrcreject" (unprotected RRCReject right before the RRCSetup).
   std::string inject;
+  /// Rogue gNB (A1 / A2): serve a UE that sends no presec extension in RRCSetupComplete as a plain UE (an attacker
+  /// serves every UE it can), instead of failing closed.
+  bool rogue = false;
+  /// A2: SIB1 signature captured from the legitimate cell (128 hex chars), broadcast instead of a signature
+  /// computed with this gNB's key.
+  std::string sib1_sig;
 };
 
 struct gnb_appconfig {

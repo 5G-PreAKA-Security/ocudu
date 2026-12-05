@@ -123,7 +123,11 @@ void rrc_setup_procedure::operator()(coro_context<async_task<void>>& ctx)
   selected_plmn = context.cell.plmn_identity_list[sel_plmn_id - 1];
 
   // presec 4.6: derive KpreAS and TH0_gNB, verify AuthTag_RRC_Complete before anything else is done for this UE.
-  if (presec::enabled()) {
+  if (presec::enabled() && presec::attack_rogue() &&
+      rrc_setup_complete_msg.crit_exts.rrc_setup_complete().late_non_crit_ext.size() == 0) {
+    // Part B rogue gNB: a UE without presec is served as a plain UE (an attacker serves every UE it can).
+    logger.log_warning("ATTACK rogue: UE without presec extension served as a plain UE");
+  } else if (presec::enabled()) {
     std::string presec_err;
     if (!presec_rrc::verify_rrc_setup_complete(
             context, rrc_setup_complete_msg.crit_exts.rrc_setup_complete(), selected_plmn, presec_err)) {

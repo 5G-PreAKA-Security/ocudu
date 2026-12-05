@@ -57,8 +57,12 @@ bool test_hook(const char* name);
 
 /// Part B (branch presec-v13-attacks): downlink injection emulating an attacker: "" (off), "rrcrelease", "rrcreject".
 /// Unknown values -> false. Independent of enabled(): the same injection runs against baseline and presec.
-bool set_attack(const std::string& inject, std::string& err);
+bool set_attack(const std::string& inject, bool rogue, const std::string& sib1_sig_hex, std::string& err);
 const std::string& attack_inject();
+/// Rogue gNB: a UE without presec extension in RRCSetupComplete is served as a plain UE.
+bool attack_rogue();
+/// A2: replayed SIB1 signature (nullptr if not set).
+const uint8_t* attack_sib1_sig();
 
 /// T8: enable PRESEC_TS lines (independent of enabled) and crypto timing.
 void set_measure(bool on);
