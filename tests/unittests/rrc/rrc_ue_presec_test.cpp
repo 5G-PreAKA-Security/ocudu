@@ -234,6 +234,16 @@ TEST(rrc_ue_presec_disabled, rrc_setup_has_no_extension_when_presec_disabled)
   test.run();
 }
 
+TEST(rrc_ue_presec_warmup, crypto_warmup_runs_every_primitive_and_is_repeatable)
+{
+  // crypto_warmup() does not depend on the presec settings: it only runs the primitives on throw-away keys.
+  uint64_t first_ns = 0, second_ns = 0;
+  ASSERT_TRUE(presec::crypto_warmup(first_ns));
+  ASSERT_TRUE(presec::crypto_warmup(second_ns));
+  EXPECT_GT(first_ns, 0U);
+  EXPECT_GT(second_ns, 0U);
+}
+
 TEST_F(rrc_ue_presec, rrc_setup_signature_verifies_with_pk_gnb_sig)
 {
   setup_and_check_rrc_setup();

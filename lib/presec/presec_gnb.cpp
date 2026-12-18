@@ -64,6 +64,26 @@ std::string presec::to_hex(const uint8_t* data, size_t len)
   return out;
 }
 
+bool presec::crypto_warmup(uint64_t& elapsed_ns)
+{
+  uint8_t                sk[PRESEC_ECDH_SK_LEN], pk[PRESEC_ECDH_PK_LEN], sk2[PRESEC_ECDH_SK_LEN], pk2[PRESEC_ECDH_PK_LEN];
+  uint8_t                key[PRESEC_KEY_LEN], seed[PRESEC_SIG_SK_LEN], pk_sig[PRESEC_SIG_PK_LEN], sig[PRESEC_SIG_LEN];
+  uint8_t                h[PRESEC_HASH_LEN], tag[PRESEC_TAG_LEN];
+  static const uint8_t   msg[] = "presec warm-up";
+  const uint64_t         t0    = presec_monotonic_ns();
+  bool ok = presec_ecdh_keygen(sk, pk) == 0 && presec_ecdh_keygen(sk2, pk2) == 0 && presec_ecdh(sk, pk2, key) == 0 &&
+            presec_random(seed, sizeof(seed)) == 0 && presec_sign_pub_from_priv(seed, pk_sig) == 0 &&
+            presec_sign(seed, msg, sizeof(msg), sig) == 0 && presec_verify(pk_sig, msg, sizeof(msg), sig) == 1 &&
+            presec_hash(msg, sizeof(msg), h) == 0 && presec_kdf(key, sizeof(key), msg, sizeof(msg), h) == 0 &&
+            presec_mac(key, msg, sizeof(msg), tag) == 0;
+  elapsed_ns = presec_monotonic_ns() - t0;
+  presec_cleanse(sk, sizeof(sk));
+  presec_cleanse(sk2, sizeof(sk2));
+  presec_cleanse(key, sizeof(key));
+  presec_cleanse(seed, sizeof(seed));
+  return ok;
+}
+
 static std::atomic<bool> g_presec_measure{false};
 
 static void presec_gnb_crypto_ts(const char* name, uint64_t elapsed_ns, void* /*ctx*/)

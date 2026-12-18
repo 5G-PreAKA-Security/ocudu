@@ -317,6 +317,17 @@ int main(int argc, char** argv)
       gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
       report_error("PRESEC INIT FAIL {}\n", presec_err);
     }
+    // presec: OpenSSL one-time set-up at start-up, before set_measure (no CRYPTO_ lines) and before the DU and
+    // CU-CP threads exist. Most of the cost is per process; a new thread adds ~0.1 ms at its first call.
+    const bool presec_warmup = presec::enabled() && gnb_cfg.presec_cfg.crypto_warmup;
+    if (presec_warmup) {
+      uint64_t warmup_ns = 0;
+      if (!presec::crypto_warmup(warmup_ns)) {
+        gnb_logger.error("PRESEC WARMUP FAIL");
+        report_error("PRESEC WARMUP FAIL\n");
+      }
+      gnb_logger.info("PRESEC WARMUP done thread=main {} ns", warmup_ns);
+    }
     presec::set_measure(gnb_cfg.presec_cfg.measure);
     if (!presec::set_test_hooks(gnb_cfg.presec_cfg.test_hook, presec_err)) {
       gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
@@ -331,8 +342,9 @@ int main(int argc, char** argv)
     }
     if (presec::enabled()) {
       const auto& pk = presec::gnb_cfg().pk_sig;
-      gnb_logger.info("PRESEC INIT OK enabled=1 gnb_id_bit_length={} pk_gNB_sig={}",
+      gnb_logger.info("PRESEC INIT OK enabled=1 gnb_id_bit_length={} crypto_warmup={} pk_gNB_sig={}",
                       presec::gnb_cfg().gnb_id_bit_length,
+                      presec_warmup ? 1 : 0,
                       presec::to_hex(pk.data(), pk.size()));
       fmt::println("PRESEC enabled (pk_gNB_sig={})", presec::to_hex(pk.data(), pk.size()));
     } else {

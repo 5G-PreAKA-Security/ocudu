@@ -59,6 +59,11 @@ void ocudu::configure_cli11_with_gnb_appconfig_schema(CLI::App& app, gnb_appconf
       ->capture_default_str();
   add_option(*presec_subcmd, "--test_hook", gnb_cfg.presec_cfg.test_hook, "T9 negative-test hooks (comma list)")
       ->capture_default_str();
+  add_option(*presec_subcmd,
+             "--crypto_warmup",
+             gnb_cfg.presec_cfg.crypto_warmup,
+             "Run every presec primitive once at start-up (OpenSSL one-time set-up off the first attach)")
+      ->capture_default_str();
 
   // Loggers section.
   configure_cli11_with_logger_appconfig_schema(app, gnb_cfg.log_cfg);

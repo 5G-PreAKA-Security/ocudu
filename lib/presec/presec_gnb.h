@@ -55,6 +55,11 @@ std::string to_hex(const uint8_t* data, size_t len);
 bool set_test_hooks(const std::string& list, std::string& err);
 bool test_hook(const char* name);
 
+/// Run every presec primitive once on throw-away keys, so that OpenSSL's one-time set-up (algorithm fetch,
+/// random generator) is not paid by the first attach. Call before set_measure() (no CRYPTO_ lines) and
+/// before the DU and CU-CP are created. Returns false if a primitive fails; elapsed_ns = wall time.
+bool crypto_warmup(uint64_t& elapsed_ns);
+
 /// T8: enable PRESEC_TS lines (independent of enabled) and crypto timing.
 void set_measure(bool on);
 bool measure();

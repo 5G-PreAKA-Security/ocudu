@@ -40,6 +40,9 @@ struct presec_appconfig {
   bool measure = false;
   /// T9: negative-test hooks (comma list), never set in normal operation.
   std::string test_hook;
+  /// Run every presec primitive once at start-up on throw-away keys (OpenSSL one-time set-up off the first
+  /// attach). Only with enabled.
+  bool crypto_warmup = false;
 };
 
 struct gnb_appconfig {
