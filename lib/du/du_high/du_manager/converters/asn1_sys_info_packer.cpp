@@ -598,6 +598,10 @@ byte_buffer asn1_packer::pack_sib1(const du_cell_config& du_cfg, std::string* js
   asn1::rrc_nr::sib1_s sib1 = make_asn1_rrc_cell_sib1(du_cfg);
   asn1::OCUDUASN_CODE  ret  = sib1.pack(bref);
   ocudu_assert(ret == asn1::OCUDUASN_SUCCESS, "Failed to pack SIB1");
+  if (presec::log_pdus()) { // PDU logging: the SIB1 as handed to the MAC
+    const std::vector<uint8_t> b(buf.begin(), buf.end());
+    presec::pdu("RRC", "DL", "BCCH:systemInformationBlockType1", b.data(), b.size());
+  }
 
   if (js_str != nullptr) {
     asn1::json_writer js;

@@ -69,6 +69,11 @@ void ocudu::configure_cli11_with_gnb_appconfig_schema(CLI::App& app, gnb_appconf
              gnb_cfg.presec_cfg.measure_cycles,
              "Cycles / instructions per crypto primitive in the PRESEC_TS CRYPTO_ lines (with measure)")
       ->capture_default_str();
+  add_option(*presec_subcmd,
+             "--log_pdus",
+             gnb_cfg.presec_cfg.log_pdus,
+             "PRESEC_PDU lines: hex of every RRC message and the NAS messages it carries (independent of enabled)")
+      ->capture_default_str();
 
   // Loggers section.
   configure_cli11_with_logger_appconfig_schema(app, gnb_cfg.log_cfg);

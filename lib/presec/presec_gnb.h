@@ -69,4 +69,10 @@ bool measure();
 /// T8: "PRESEC_TS gNB <event> <monotonic_ns> <key> <bytes>" (RRC logger, info), only when measure() is on.
 void ts(const char* event, unsigned key, size_t bytes);
 
+/// PDU logging (presec.log_pdus, any mode): "PRESEC_PDU gNB <RRC|NAS> <UL|DL> <message> <monotonic_ns> - <bytes>
+/// <k>/<n> <hex>" (RRC logger, info), PDUs over PRESEC_PDU_CHUNK bytes in n lines.
+void set_log_pdus(bool on);
+bool log_pdus();
+void pdu(const char* layer, const char* dir, const std::string& msg, const uint8_t* data, size_t len);
+
 } // namespace ocudu::presec

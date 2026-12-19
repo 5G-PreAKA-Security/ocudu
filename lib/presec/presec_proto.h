@@ -158,6 +158,13 @@ int presec_rrc_release_mac(const uint8_t kpreas[PRESEC_KEY_LEN], uint16_t rnti, 
  * one with a 7-byte security header. "OTHER" if unknown. */
 const char *presec_nas_msg_name(const uint8_t *pdu, size_t len);
 
+/* PDU logging (log_pdus): lower-case hex of in[0..len) into out, NUL-terminated. Writes at most
+ * (out_size - 1) / 2 bytes; returns the number of input bytes written. */
+size_t presec_hex(char *out, size_t out_size, const uint8_t *in, size_t len);
+
+/* PDU logging: the bytes per PRESEC_PDU line; longer PDUs are split into parts k/n. */
+#define PRESEC_PDU_CHUNK 512
+
 #ifdef __cplusplus
 }
 #endif

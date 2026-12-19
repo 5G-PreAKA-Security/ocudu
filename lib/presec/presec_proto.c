@@ -536,3 +536,22 @@ const char *presec_nas_msg_name(const uint8_t *pdu, size_t len)
     default: return "OTHER";
   }
 }
+
+size_t presec_hex(char *out, size_t out_size, const uint8_t *in, size_t len)
+{
+  static const char digits[] = "0123456789abcdef";
+  size_t i, n;
+  if (!out || out_size == 0)
+    return 0;
+  n = (out_size - 1) / 2;
+  if (!in)
+    len = 0;
+  if (len < n)
+    n = len;
+  for (i = 0; i < n; i++) {
+    out[2 * i] = digits[in[i] >> 4];
+    out[2 * i + 1] = digits[in[i] & 0x0f];
+  }
+  out[2 * n] = '\0';
+  return n;
+}

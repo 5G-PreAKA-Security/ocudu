@@ -45,6 +45,8 @@ struct presec_appconfig {
   bool crypto_warmup = false;
   /// A.6.1: cycles / instructions per crypto primitive in the CRYPTO_ lines (with measure).
   bool measure_cycles = false;
+  /// PRESEC_PDU lines: hex of every RRC message and of the NAS messages it carries (independent of enabled).
+  bool log_pdus = false;
 };
 
 struct gnb_appconfig {

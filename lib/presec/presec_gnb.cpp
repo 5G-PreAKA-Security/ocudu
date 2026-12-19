@@ -125,6 +125,34 @@ void presec::ts(const char* event, unsigned key, size_t bytes)
   log.info("PRESEC_TS gNB {} {} {:#x} {}", event, presec_monotonic_ns(), key, bytes);
 }
 
+static std::atomic<bool> g_presec_log_pdus{false};
+
+void presec::set_log_pdus(bool on)
+{
+  g_presec_log_pdus = on;
+}
+
+bool presec::log_pdus()
+{
+  return g_presec_log_pdus;
+}
+
+void presec::pdu(const char* layer, const char* dir, const std::string& msg, const uint8_t* data, size_t len)
+{
+  if (!g_presec_log_pdus || data == nullptr) {
+    return;
+  }
+  static ocudulog::basic_logger& log = ocudulog::fetch_basic_logger("RRC");
+  const uint64_t                 ns  = presec_monotonic_ns();
+  const size_t                   n   = len ? (len + PRESEC_PDU_CHUNK - 1) / PRESEC_PDU_CHUNK : 1;
+  char                           hex[2 * PRESEC_PDU_CHUNK + 1];
+  for (size_t k = 0; k < n; k++) {
+    const size_t off = k * PRESEC_PDU_CHUNK;
+    presec_hex(hex, sizeof(hex), data + off, len - off);
+    log.info("PRESEC_PDU gNB {} {} {} {} - {} {}/{} {}", layer, dir, msg, ns, len, k + 1, n, hex);
+  }
+}
+
 static std::set<std::string> g_presec_hooks;
 
 bool presec::set_test_hooks(const std::string& list, std::string& err)

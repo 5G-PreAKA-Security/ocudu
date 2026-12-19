@@ -305,6 +305,13 @@ int main(void)
   }
 
   /* T8 message names */
+  {
+    char hx[9];
+    const uint8_t b[5] = {0x00, 0x7e, 0xab, 0x0f, 0xff};
+    check_true("hex full", presec_hex(hx, sizeof(hx), b, 4) == 4 && strcmp(hx, "007eab0f") == 0);
+    check_true("hex truncated", presec_hex(hx, sizeof(hx), b, 5) == 4 && strcmp(hx, "007eab0f") == 0);
+    check_true("hex empty", presec_hex(hx, sizeof(hx), NULL, 3) == 0 && hx[0] == '\0');
+  }
   check_true("nas name plain M0", strcmp(presec_nas_msg_name(PV_m0, sizeof(PV_m0)), "REGREQ") == 0);
   check_true("nas name plain M1", strcmp(presec_nas_msg_name(PV_m1_full, sizeof(PV_m1_full)), "AUTHREQ") == 0);
   {

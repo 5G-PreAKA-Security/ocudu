@@ -11,6 +11,7 @@
 #include "ocudu/asn1/rrc_nr/ul_dcch_msg_ies.h"
 #include "ocudu/lpp/reference_location.h"
 #include "ocudu/rrc/rrc_ue.h"
+#include "presec_gnb.h"
 #include <type_traits>
 
 using namespace ocudu;
@@ -32,6 +33,65 @@ const char* get_rrc_message_name(const T& msg)
   return msg.msg.c1().type().to_string();
 }
 
+template <class T>
+std::vector<uint8_t> presec_octets(const T& o)
+{
+  return std::vector<uint8_t>(o.begin(), o.end());
+}
+
+/// PDU logging (presec.log_pdus): the RRC PDU, then each NAS PDU it carries ("relayed" by the gNB).
+template <class T>
+void presec_log_rrc_pdu(const direction_t dir, byte_buffer_view pdu, const T& msg, const char* msg_type)
+{
+  using namespace asn1::rrc_nr;
+  const char*                       dir_s = (dir == Rx) ? "UL" : "DL";
+  // Tx: some callers pass the PDCP PDU (header + MAC-I, e.g. SecurityModeCommand, RRCRelease); pack the message
+  // again to log the RRC bytes the UE sees after PDCP
+  std::vector<uint8_t> rrc(pdu.begin(), pdu.end());
+  if (dir == Tx) {
+    byte_buffer   b;
+    asn1::bit_ref bref{b};
+    if (msg.pack(bref) == asn1::OCUDUASN_SUCCESS) {
+      rrc.assign(b.begin(), b.end());
+    }
+  }
+  const std::string                 chan = std::string(msg_type).substr(0, 4); // "CCCH" / "DCCH"
+  std::vector<std::vector<uint8_t>> nas;
+  presec::pdu("RRC", dir_s, chan + ":" + get_rrc_message_name(msg), rrc.data(), rrc.size());
+  if (msg.msg.type().value != std::decay_t<decltype(msg.msg)>::types_opts::c1) {
+    return;
+  }
+  const auto& c1 = msg.msg.c1();
+  if constexpr (std::is_same_v<T, ul_dcch_msg_s>) {
+    if (c1.type().value == ul_dcch_msg_type_c::c1_c_::types_opts::rrc_setup_complete &&
+        c1.rrc_setup_complete().crit_exts.type().value ==
+            rrc_setup_complete_s::crit_exts_c_::types_opts::rrc_setup_complete) {
+      nas.push_back(presec_octets(c1.rrc_setup_complete().crit_exts.rrc_setup_complete().ded_nas_msg));
+    } else if (c1.type().value == ul_dcch_msg_type_c::c1_c_::types_opts::ul_info_transfer &&
+               c1.ul_info_transfer().crit_exts.type().value ==
+                   ul_info_transfer_s::crit_exts_c_::types_opts::ul_info_transfer) {
+      nas.push_back(presec_octets(c1.ul_info_transfer().crit_exts.ul_info_transfer().ded_nas_msg));
+    }
+  } else if constexpr (std::is_same_v<T, dl_dcch_msg_s>) {
+    if (c1.type().value == dl_dcch_msg_type_c::c1_c_::types_opts::dl_info_transfer &&
+        c1.dl_info_transfer().crit_exts.type().value ==
+            dl_info_transfer_s::crit_exts_c_::types_opts::dl_info_transfer) {
+      nas.push_back(presec_octets(c1.dl_info_transfer().crit_exts.dl_info_transfer().ded_nas_msg));
+    } else if (c1.type().value == dl_dcch_msg_type_c::c1_c_::types_opts::rrc_recfg &&
+               c1.rrc_recfg().crit_exts.type().value == rrc_recfg_s::crit_exts_c_::types_opts::rrc_recfg &&
+               c1.rrc_recfg().crit_exts.rrc_recfg().non_crit_ext_present) {
+      for (const auto& n : c1.rrc_recfg().crit_exts.rrc_recfg().non_crit_ext.ded_nas_msg_list) {
+        nas.push_back(presec_octets(n));
+      }
+    }
+  }
+  for (const auto& n : nas) {
+    if (!n.empty()) {
+      presec::pdu("NAS", dir_s, presec_nas_msg_name(n.data(), n.size()), n.data(), n.size());
+    }
+  }
+}
+
 } // namespace
 
 template <class T>
@@ -42,6 +102,9 @@ void ocudu::ocucp::log_rrc_message(rrc_ue_logger&    logger,
                                    srb_id_t          srb_id,
                                    const char*       msg_type)
 {
+  if (presec::log_pdus()) {
+    presec_log_rrc_pdu(dir, pdu, msg, msg_type);
+  }
   if (logger.get_basic_logger().debug.enabled()) {
     asn1::json_writer js;
     msg.to_json(js);

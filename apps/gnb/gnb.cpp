@@ -340,6 +340,10 @@ int main(int argc, char** argv)
     if (gnb_cfg.presec_cfg.measure) {
       gnb_logger.info("PRESEC MEASURE on (PRESEC_TS lines)");
     }
+    presec::set_log_pdus(gnb_cfg.presec_cfg.log_pdus);
+    if (gnb_cfg.presec_cfg.log_pdus) {
+      gnb_logger.info("PRESEC LOG_PDUS on (PRESEC_PDU lines, RRC + NAS hex)");
+    }
     if (gnb_cfg.presec_cfg.measure && gnb_cfg.presec_cfg.measure_cycles) {
       // method of the main thread; the CU-CP / DU threads open their own counters at their first primitive
       gnb_logger.info("PRESEC CYCLES on method={}", presec_cycles);
