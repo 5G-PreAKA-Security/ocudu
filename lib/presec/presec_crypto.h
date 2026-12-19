@@ -37,6 +37,17 @@ typedef void (*presec_timing_cb_t)(const char *name, uint64_t elapsed_ns, void *
 void presec_set_timing_cb(presec_timing_cb_t cb, void *ctx);
 uint64_t presec_monotonic_ns(void);
 
+/* Optional cycle counting (design doc A.6.1), off by default. With an extended callback set, every primitive
+ * also counts the user-space cycles and retired instructions of the calling thread (Linux perf_event_open,
+ * one counter group per thread, opened at the thread's first primitive; read with rdpmc where the kernel
+ * allows it, else read()). cycles / instructions are -1 if the counters are unavailable (no perf rights,
+ * other platform). The extended callback takes precedence over the plain one. */
+typedef void (*presec_timing_ex_cb_t)(const char *name, uint64_t elapsed_ns, int64_t cycles, int64_t instructions,
+                                      void *ctx);
+void presec_set_timing_ex_cb(presec_timing_ex_cb_t cb, void *ctx);
+/* counter read method in the calling thread (opens its counters if needed): "rdpmc", "read" or "unavailable" */
+const char *presec_cycle_counting_method(void);
+
 /* ---- primitives (spec section 3 API) ---- */
 int presec_ecdh_keygen(uint8_t sk_out[PRESEC_ECDH_SK_LEN], uint8_t pk_out[PRESEC_ECDH_PK_LEN]);
 int presec_ecdh_pub_from_priv(const uint8_t sk[PRESEC_ECDH_SK_LEN], uint8_t pk_out[PRESEC_ECDH_PK_LEN]);

@@ -92,10 +92,23 @@ static void presec_gnb_crypto_ts(const char* name, uint64_t elapsed_ns, void* /*
   log.info("PRESEC_TS gNB CRYPTO_{} {} - {}", name, presec_monotonic_ns(), elapsed_ns);
 }
 
-void presec::set_measure(bool on)
+/// A.6.1: ... <elapsed_ns> <cycles> <instructions> ("- -" if the counters are unavailable)
+static void presec_gnb_crypto_ts_cycles(const char* name, uint64_t elapsed_ns, int64_t cycles, int64_t instr, void*)
+{
+  static ocudulog::basic_logger& log = ocudulog::fetch_basic_logger("RRC");
+  if (cycles < 0) {
+    log.info("PRESEC_TS gNB CRYPTO_{} {} - {} - -", name, presec_monotonic_ns(), elapsed_ns);
+  } else {
+    log.info("PRESEC_TS gNB CRYPTO_{} {} - {} {} {}", name, presec_monotonic_ns(), elapsed_ns, cycles, instr);
+  }
+}
+
+const char* presec::set_measure(bool on, bool cycles)
 {
   g_presec_measure = on;
   presec_set_timing_cb(on ? presec_gnb_crypto_ts : nullptr, nullptr);
+  presec_set_timing_ex_cb(on && cycles ? presec_gnb_crypto_ts_cycles : nullptr, nullptr);
+  return on && cycles ? presec_cycle_counting_method() : "off";
 }
 
 bool presec::measure()

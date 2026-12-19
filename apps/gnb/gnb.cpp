@@ -328,7 +328,7 @@ int main(int argc, char** argv)
       }
       gnb_logger.info("PRESEC WARMUP done thread=main {} ns", warmup_ns);
     }
-    presec::set_measure(gnb_cfg.presec_cfg.measure);
+    const char* presec_cycles = presec::set_measure(gnb_cfg.presec_cfg.measure, gnb_cfg.presec_cfg.measure_cycles);
     if (!presec::set_test_hooks(gnb_cfg.presec_cfg.test_hook, presec_err)) {
       gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
       report_error("PRESEC INIT FAIL {}\n", presec_err);
@@ -339,6 +339,10 @@ int main(int argc, char** argv)
     }
     if (gnb_cfg.presec_cfg.measure) {
       gnb_logger.info("PRESEC MEASURE on (PRESEC_TS lines)");
+    }
+    if (gnb_cfg.presec_cfg.measure && gnb_cfg.presec_cfg.measure_cycles) {
+      // method of the main thread; the CU-CP / DU threads open their own counters at their first primitive
+      gnb_logger.info("PRESEC CYCLES on method={}", presec_cycles);
     }
     if (presec::enabled()) {
       const auto& pk = presec::gnb_cfg().pk_sig;

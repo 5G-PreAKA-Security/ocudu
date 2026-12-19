@@ -3,6 +3,7 @@
  * Canonical copy: presec/src/presec_crypto.c (see presec_crypto.h).
  */
 #include "presec_crypto.h"
+#include "presec_perf.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,11 +16,44 @@
 
 static presec_timing_cb_t presec_timing_cb = NULL;
 static void *presec_timing_ctx = NULL;
+static presec_timing_ex_cb_t presec_timing_ex_cb = NULL;
+static void *presec_timing_ex_ctx = NULL;
 
 void presec_set_timing_cb(presec_timing_cb_t cb, void *ctx)
 {
   presec_timing_cb = cb;
   presec_timing_ctx = ctx;
+}
+
+void presec_set_timing_ex_cb(presec_timing_ex_cb_t cb, void *ctx)
+{
+  presec_timing_ex_cb = cb;
+  presec_timing_ex_ctx = ctx;
+}
+
+/* per-thread counter group, opened at the thread's first counted primitive (state 1 ok, -1 unavailable) */
+static __thread presec_perf_t presec_tl_perf;
+static __thread int presec_tl_perf_state;
+
+static presec_perf_t *presec_thread_perf(void)
+{
+  if (presec_tl_perf_state == 0)
+    presec_tl_perf_state = presec_perf_open(&presec_tl_perf) == 0 ? 1 : -1;
+  return presec_tl_perf_state > 0 ? &presec_tl_perf : NULL;
+}
+
+static int presec_perf_now(presec_perf_val_t *v)
+{
+  presec_perf_t *p = presec_thread_perf();
+  if (!p)
+    return -1;
+  return p->rdpmc_ok ? presec_perf_read_rdpmc(p, v) : presec_perf_read(p, v);
+}
+
+const char *presec_cycle_counting_method(void)
+{
+  presec_perf_t *p = presec_thread_perf();
+  return !p ? "unavailable" : p->rdpmc_ok ? "rdpmc" : "read";
 }
 
 uint64_t presec_monotonic_ns(void)
@@ -29,10 +63,35 @@ uint64_t presec_monotonic_ns(void)
   return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
 }
 
-static void presec_timing_report(const char *name, uint64_t t0)
+/* start / end of a timed primitive. Without an extended callback this is the old behaviour (one clock
+ * read at the start, the elapsed time to the plain callback if set). With it, the counters are read
+ * right before the start time and right after the end time, so the counted range covers the primitive. */
+typedef struct {
+  uint64_t t0;
+  presec_perf_val_t c0;
+  int c_ok;
+} presec_tm_t;
+
+static void presec_tm_begin(presec_tm_t *tm)
 {
-  if (presec_timing_cb)
-    presec_timing_cb(name, presec_monotonic_ns() - t0, presec_timing_ctx);
+  tm->c_ok = presec_timing_ex_cb && presec_perf_now(&tm->c0) == 0;
+  tm->t0 = presec_monotonic_ns();
+}
+
+static void presec_tm_end(const char *name, const presec_tm_t *tm)
+{
+  uint64_t elapsed;
+  presec_perf_val_t c1;
+  if (presec_timing_ex_cb) {
+    elapsed = presec_monotonic_ns() - tm->t0;
+    if (tm->c_ok && presec_perf_now(&c1) == 0)
+      presec_timing_ex_cb(name, elapsed, (int64_t)(c1.cycles - tm->c0.cycles),
+                          (int64_t)(c1.instructions - tm->c0.instructions), presec_timing_ex_ctx);
+    else
+      presec_timing_ex_cb(name, elapsed, -1, -1, presec_timing_ex_ctx);
+  } else if (presec_timing_cb) {
+    presec_timing_cb(name, presec_monotonic_ns() - tm->t0, presec_timing_ctx);
+  }
 }
 
 void presec_cleanse(void *buf, size_t len)
@@ -72,7 +131,9 @@ int presec_ecdh_pub_from_priv(const uint8_t sk[PRESEC_ECDH_SK_LEN], uint8_t pk_o
 
 int presec_ecdh_keygen(uint8_t sk_out[PRESEC_ECDH_SK_LEN], uint8_t pk_out[PRESEC_ECDH_PK_LEN])
 {
-  uint64_t t0 = presec_monotonic_ns();
+  presec_tm_t tm;
+
+  presec_tm_begin(&tm);
   int rc;
 
   if (presec_random(sk_out, PRESEC_ECDH_SK_LEN) != 0)
@@ -80,7 +141,7 @@ int presec_ecdh_keygen(uint8_t sk_out[PRESEC_ECDH_SK_LEN], uint8_t pk_out[PRESEC
   rc = presec_ecdh_pub_from_priv(sk_out, pk_out);
   if (rc != 0)
     presec_cleanse(sk_out, PRESEC_ECDH_SK_LEN);
-  presec_timing_report("ecdh_keygen", t0);
+  presec_tm_end("ecdh_keygen", &tm);
   return rc;
 }
 
@@ -89,7 +150,9 @@ int presec_ecdh(const uint8_t sk[PRESEC_ECDH_SK_LEN],
                 uint8_t shared_out[PRESEC_KEY_LEN])
 {
   static const uint8_t zero[PRESEC_KEY_LEN] = {0};
-  uint64_t t0 = presec_monotonic_ns();
+  presec_tm_t tm;
+
+  presec_tm_begin(&tm);
   EVP_PKEY *own = NULL, *peer = NULL;
   EVP_PKEY_CTX *ctx = NULL;
   size_t out_len = PRESEC_KEY_LEN;
@@ -114,7 +177,7 @@ out:
   EVP_PKEY_CTX_free(ctx);
   EVP_PKEY_free(own);
   EVP_PKEY_free(peer);
-  presec_timing_report("ecdh", t0);
+  presec_tm_end("ecdh", &tm);
   return rc;
 }
 
@@ -139,7 +202,9 @@ int presec_sign(const uint8_t sk_sig[PRESEC_SIG_SK_LEN],
                 const uint8_t *msg, size_t msg_len,
                 uint8_t sig_out[PRESEC_SIG_LEN])
 {
-  uint64_t t0 = presec_monotonic_ns();
+  presec_tm_t tm;
+
+  presec_tm_begin(&tm);
   EVP_PKEY *pkey;
   EVP_MD_CTX *md = NULL;
   size_t sig_len = PRESEC_SIG_LEN;
@@ -157,7 +222,7 @@ int presec_sign(const uint8_t sk_sig[PRESEC_SIG_SK_LEN],
 out:
   EVP_MD_CTX_free(md);
   EVP_PKEY_free(pkey);
-  presec_timing_report("sign", t0);
+  presec_tm_end("sign", &tm);
   return rc;
 }
 
@@ -165,7 +230,9 @@ int presec_verify(const uint8_t pk_sig[PRESEC_SIG_PK_LEN],
                   const uint8_t *msg, size_t msg_len,
                   const uint8_t sig[PRESEC_SIG_LEN])
 {
-  uint64_t t0 = presec_monotonic_ns();
+  presec_tm_t tm;
+
+  presec_tm_begin(&tm);
   EVP_PKEY *pkey;
   EVP_MD_CTX *md = NULL;
   int ok = 0;
@@ -180,7 +247,7 @@ int presec_verify(const uint8_t pk_sig[PRESEC_SIG_PK_LEN],
 out:
   EVP_MD_CTX_free(md);
   EVP_PKEY_free(pkey);
-  presec_timing_report("verify", t0);
+  presec_tm_end("verify", &tm);
   return ok;
 }
 
@@ -195,10 +262,12 @@ out:
 int presec_hash(const uint8_t *msg, size_t len, uint8_t out[PRESEC_HASH_LEN])
 {
   unsigned int out_len = 0;
-  uint64_t t0 = presec_monotonic_ns();
+  presec_tm_t tm;
+
+  presec_tm_begin(&tm);
   if (EVP_Digest(msg, len, out, &out_len, EVP_sha256(), NULL) != 1 || out_len != PRESEC_HASH_LEN)
     return -1;
-  presec_timing_report("hash", t0);
+  presec_tm_end("hash", &tm);
   return 0;
 }
 
@@ -257,7 +326,9 @@ int presec_kdf(const uint8_t *ikm, size_t ikm_len,
 {
   static const uint8_t salt[PRESEC_HASH_LEN] = {0}; /* "no salt" = HashLen zeros (RFC 5869) */
   static const uint8_t counter = 0x01;
-  uint64_t t0 = presec_monotonic_ns();
+  presec_tm_t tm;
+
+  presec_tm_begin(&tm);
   uint8_t prk[PRESEC_HASH_LEN];
   int rc = -1;
 
@@ -274,7 +345,7 @@ out:
   presec_cleanse(prk, sizeof(prk));
   if (rc != 0)
     presec_cleanse(out, PRESEC_KEY_LEN);
-  presec_timing_report("kdf", t0);
+  presec_tm_end("kdf", &tm);
   return rc;
 }
 
@@ -282,13 +353,15 @@ int presec_mac(const uint8_t key[PRESEC_KEY_LEN],
                const uint8_t *msg, size_t len,
                uint8_t tag_out[PRESEC_TAG_LEN])
 {
-  uint64_t t0 = presec_monotonic_ns();
+  presec_tm_t tm;
+
+  presec_tm_begin(&tm);
   uint8_t full[PRESEC_HASH_LEN];
   int rc = presec_hmac_sha256(key, PRESEC_KEY_LEN, msg, len, NULL, 0, full);
   if (rc == 0)
     memcpy(tag_out, full, PRESEC_TAG_LEN);
   presec_cleanse(full, sizeof(full));
-  presec_timing_report("mac", t0);
+  presec_tm_end("mac", &tm);
   return rc;
 }
 

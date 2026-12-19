@@ -43,6 +43,8 @@ struct presec_appconfig {
   /// Run every presec primitive once at start-up on throw-away keys (OpenSSL one-time set-up off the first
   /// attach). Only with enabled.
   bool crypto_warmup = false;
+  /// A.6.1: cycles / instructions per crypto primitive in the CRYPTO_ lines (with measure).
+  bool measure_cycles = false;
 };
 
 struct gnb_appconfig {

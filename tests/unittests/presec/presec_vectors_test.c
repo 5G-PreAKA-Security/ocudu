@@ -14,6 +14,22 @@
 static int failures = 0;
 static int checks = 0;
 
+/* A.6.1 timing hooks */
+static int g_plain_calls, g_ex_calls, g_ex_bad;
+static void plain_cb(const char *name, uint64_t ns, void *ctx)
+{
+  (void)name; (void)ns; (void)ctx;
+  g_plain_calls++;
+}
+static void ex_cb(const char *name, uint64_t ns, int64_t cycles, int64_t instr, void *ctx)
+{
+  (void)ns; (void)ctx;
+  g_ex_calls++;
+  /* counters either unavailable (-1 / -1, e.g. no perf rights) or both positive */
+  if (strcmp(name, "hash") != 0 || !((cycles == -1 && instr == -1) || (cycles > 0 && instr > 0)))
+    g_ex_bad++;
+}
+
 static void check_bytes(const char *name, const uint8_t *got, const uint8_t *exp, size_t len)
 {
   checks++;
@@ -303,6 +319,26 @@ int main(void)
   memset(pk2, 0, 32);
   check_true("ecdh rejects zero pk", presec_ecdh(sk, pk2, s1) != 0);
   check_true("hex round trip", presec_hex_decode("0a0B ", s1, 2) == 0 && s1[0] == 0x0a && s1[1] == 0x0b);
+
+  /* A.6.1: plain callback, extended callback (takes precedence), off again */
+  {
+    uint8_t h[PRESEC_HASH_LEN];
+    const char *m;
+    presec_set_timing_cb(plain_cb, NULL);
+    presec_hash((const uint8_t *)"x", 1, h);
+    check_true("timing cb called", g_plain_calls == 1);
+    presec_set_timing_ex_cb(ex_cb, NULL);
+    presec_hash((const uint8_t *)"x", 1, h);
+    presec_hash((const uint8_t *)"y", 1, h);
+    check_true("timing ex cb takes precedence", g_plain_calls == 1 && g_ex_calls == 2 && g_ex_bad == 0);
+    m = presec_cycle_counting_method();
+    check_true("cycle counting method", !strcmp(m, "rdpmc") || !strcmp(m, "read") || !strcmp(m, "unavailable"));
+    printf("  (cycle counting method in this test: %s)\n", m);
+    presec_set_timing_ex_cb(NULL, NULL);
+    presec_set_timing_cb(NULL, NULL);
+    presec_hash((const uint8_t *)"x", 1, h);
+    check_true("timing hooks off", g_plain_calls == 1 && g_ex_calls == 2);
+  }
 
   printf("%d/%d checks passed\n", checks - failures, checks);
   return failures == 0 ? 0 : 1;

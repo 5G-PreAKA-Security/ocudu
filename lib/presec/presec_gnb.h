@@ -60,8 +60,10 @@ bool test_hook(const char* name);
 /// before the DU and CU-CP are created. Returns false if a primitive fails; elapsed_ns = wall time.
 bool crypto_warmup(uint64_t& elapsed_ns);
 
-/// T8: enable PRESEC_TS lines (independent of enabled) and crypto timing.
-void set_measure(bool on);
+/// T8: enable PRESEC_TS lines (independent of enabled) and crypto timing; A.6.1: with cycles, the CRYPTO_ lines
+/// also carry the user-space cycles and instructions of the primitive. Returns the counter method of the
+/// calling thread ("rdpmc", "read", "unavailable"; "off" without cycles).
+const char* set_measure(bool on, bool cycles = false);
 bool measure();
 
 /// T8: "PRESEC_TS gNB <event> <monotonic_ns> <key> <bytes>" (RRC logger, info), only when measure() is on.
