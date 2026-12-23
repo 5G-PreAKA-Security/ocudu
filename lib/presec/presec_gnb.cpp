@@ -10,12 +10,20 @@ using namespace ocudu;
 
 static presec::gnb_config g_presec_cfg;
 
-bool presec::gnb_init(bool enabled, const std::string& sk_sig_file, unsigned gnb_id_bit_length, std::string& err)
+bool presec::gnb_init(bool               enabled,
+                      const std::string& sk_sig_file,
+                      unsigned           gnb_id_bit_length,
+                      std::string&       err,
+                      bool               sib1_auth_only)
 {
   g_presec_cfg                   = gnb_config{};
   g_presec_cfg.sk_sig_file       = sk_sig_file;
   g_presec_cfg.gnb_id_bit_length = gnb_id_bit_length;
-  if (!enabled) {
+  if (enabled && sib1_auth_only) {
+    err = "presec.enabled and presec.sib1_auth_only exclude each other";
+    return false;
+  }
+  if (!enabled && !sib1_auth_only) {
     return true;
   }
   if (gnb_id_bit_length < 22 || gnb_id_bit_length > 32) {
@@ -23,7 +31,7 @@ bool presec::gnb_init(bool enabled, const std::string& sk_sig_file, unsigned gnb
     return false;
   }
   if (sk_sig_file.empty()) {
-    err = "presec enabled but presec.sk_sig_file is not set";
+    err = "presec enabled (or sib1_auth_only) but presec.sk_sig_file is not set";
     return false;
   }
   if (presec_load_sig_sk_pem(sk_sig_file.c_str(), g_presec_cfg.sk_sig.data()) != 0) {
@@ -35,7 +43,8 @@ bool presec::gnb_init(bool enabled, const std::string& sk_sig_file, unsigned gnb
     err = "cannot derive public key from " + sk_sig_file;
     return false;
   }
-  g_presec_cfg.enabled = true;
+  g_presec_cfg.sib1_auth = true;
+  g_presec_cfg.enabled   = enabled;
   return true;
 }
 

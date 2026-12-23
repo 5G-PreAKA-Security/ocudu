@@ -313,7 +313,8 @@ int main(int argc, char** argv)
     if (!presec::gnb_init(gnb_cfg.presec_cfg.enabled,
                           gnb_cfg.presec_cfg.sk_sig_file,
                           gnb_cfg.gnb_id.bit_length,
-                          presec_err)) {
+                          presec_err,
+                          gnb_cfg.presec_cfg.sib1_auth_only)) {
       gnb_logger.error("PRESEC INIT FAIL {}", presec_err);
       report_error("PRESEC INIT FAIL {}\n", presec_err);
     }
@@ -355,6 +356,13 @@ int main(int argc, char** argv)
                       presec_warmup ? 1 : 0,
                       presec::to_hex(pk.data(), pk.size()));
       fmt::println("PRESEC enabled (pk_gNB_sig={})", presec::to_hex(pk.data(), pk.size()));
+    } else if (presec::sib1_auth()) {
+      const auto& pk = presec::gnb_cfg().pk_sig;
+      gnb_logger.info("PRESEC INIT OK enabled=0 sib1_auth_only=1 gnb_id_bit_length={} pk_gNB_sig={} (SOTA: SIB1 "
+                      "signature only, RRC / NGAP standard)",
+                      presec::gnb_cfg().gnb_id_bit_length,
+                      presec::to_hex(pk.data(), pk.size()));
+      fmt::println("PRESEC sib1_auth_only (SOTA, pk_gNB_sig={})", presec::to_hex(pk.data(), pk.size()));
     } else {
       gnb_logger.info("PRESEC INIT OK enabled=0");
     }

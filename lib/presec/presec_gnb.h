@@ -20,6 +20,9 @@ namespace ocudu::presec {
 
 struct gnb_config {
   bool enabled = false;
+  /// SIB1 signing on: enabled, or the Part B SOTA comparison mode (sib1_auth_only: baseline + SIB1 authentication,
+  /// enabled stays false, so RRC / NGAP run the standard procedures).
+  bool sib1_auth = false;
   /// Path to the Ed25519 private key (PEM) = sk_gNB_sig.
   std::string sk_sig_file;
   /// gNB-ID length in bits (testbed default 22). gNB_ID = NCI >> (36 - len).
@@ -30,9 +33,13 @@ struct gnb_config {
   std::array<uint8_t, PRESEC_SIG_PK_LEN> pk_sig{};
 };
 
-/// Initialise the process-wide presec settings. Loads the key when enabled.
-/// Returns false (and sets err) if presec is enabled but the key cannot be loaded.
-bool gnb_init(bool enabled, const std::string& sk_sig_file, unsigned gnb_id_bit_length, std::string& err);
+/// Initialise the process-wide presec settings. Loads the key when enabled or sib1_auth_only.
+/// Returns false (and sets err) if the key cannot be loaded, or if enabled and sib1_auth_only are both set.
+bool gnb_init(bool               enabled,
+              const std::string& sk_sig_file,
+              unsigned           gnb_id_bit_length,
+              std::string&       err,
+              bool               sib1_auth_only = false);
 
 /// Process-wide presec settings (defaults to disabled).
 const gnb_config& gnb_cfg();
@@ -41,6 +48,12 @@ const gnb_config& gnb_cfg();
 inline bool enabled()
 {
   return gnb_cfg().enabled;
+}
+
+/// SIB1 signature on (presec, or the SOTA mode sib1_auth_only).
+inline bool sib1_auth()
+{
+  return gnb_cfg().sib1_auth;
 }
 
 /// Cell fields used in SIB1 signature and TH0 (SPEC 2).

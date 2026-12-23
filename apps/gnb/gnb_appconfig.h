@@ -47,6 +47,9 @@ struct presec_appconfig {
   bool measure_cycles = false;
   /// PRESEC_PDU lines: hex of every RRC message and of the NAS messages it carries (independent of enabled).
   bool log_pdus = false;
+  /// Part B SOTA comparison mode (baseline + SIB1 authentication): sign SIB1 with sk_sig_file, everything else
+  /// standard. Excludes enabled.
+  bool sib1_auth_only = false;
 };
 
 struct gnb_appconfig {

@@ -74,6 +74,11 @@ void ocudu::configure_cli11_with_gnb_appconfig_schema(CLI::App& app, gnb_appconf
              gnb_cfg.presec_cfg.log_pdus,
              "PRESEC_PDU lines: hex of every RRC message and the NAS messages it carries (independent of enabled)")
       ->capture_default_str();
+  add_option(*presec_subcmd,
+             "--sib1_auth_only",
+             gnb_cfg.presec_cfg.sib1_auth_only,
+             "Part B SOTA comparison mode: sign SIB1 only, RRC / NGAP standard (excludes enabled)")
+      ->capture_default_str();
 
   // Loggers section.
   configure_cli11_with_logger_appconfig_schema(app, gnb_cfg.log_cfg);

@@ -569,7 +569,8 @@ static asn1::rrc_nr::sib1_s make_asn1_rrc_cell_sib1(const du_cell_config& du_cfg
 
   // presec 4.2: Sig_sib = Sign(enc("SIB1", gNB_ID, PLMN, TAC, NCI), sk_gNB_sig) in lateNonCriticalExtension.
   // Ed25519 is deterministic, so repeated packing of the same cell yields the same SIB1 bytes.
-  if (presec::enabled()) {
+  // Also in the Part B SOTA comparison mode (presec.sib1_auth_only: SIB1 signature only).
+  if (presec::sib1_auth()) {
     presec_cell_t                                   cell = presec::make_cell(du_cfg.nr_cgi.plmn_id, du_cfg.tac, du_cfg.nr_cgi.nci);
     std::array<uint8_t, PRESEC_SIG_LEN>             sig{};
     std::array<uint8_t, PRESEC_RRC_TLV_MAX_LEN>     ext{};
