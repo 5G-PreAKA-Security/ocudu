@@ -74,6 +74,17 @@ int presec_ct_equal(const uint8_t *a, const uint8_t *b, size_t len);
 int presec_random(uint8_t *buf, size_t len);
 void presec_cleanse(void *buf, size_t len);
 
+/* ---- evidence lines (PDU-logging runs only) ----
+ * With a callback set, the derivations report their results by name: public values (transcript hashes)
+ * in full hex, keys as a fingerprint (first 8 bytes of SHA-256, computed outside the timing and cycle
+ * hooks, so no CRYPTO_ line and no counted op). Without a callback (the default, every timing run)
+ * the report functions return at once: nothing is hashed, formatted or logged. kind is "value" or "fp". */
+typedef void (*presec_evidence_cb_t)(const char *name, const char *kind, const char *hex, void *ctx);
+void presec_set_evidence_cb(presec_evidence_cb_t cb, void *ctx);
+int presec_evidence_on(void);
+void presec_evidence_value(const char *name, const uint8_t *v, size_t len); /* len <= 64 */
+void presec_evidence_key(const char *name, const uint8_t *k, size_t len);
+
 /* ---- key files ---- */
 /* Ed25519 private key in PEM (openssl genpkey -algorithm ed25519) */
 int presec_load_sig_sk_pem(const char *path, uint8_t sk_out[PRESEC_SIG_SK_LEN]);

@@ -127,9 +127,17 @@ void presec::ts(const char* event, unsigned key, size_t bytes)
 
 static std::atomic<bool> g_presec_log_pdus{false};
 
+/// Evidence lines (presec.log_pdus only): "PRESEC EVIDENCE <name> value|fp <hex>", see presec_crypto.h.
+static void presec_gnb_evidence(const char* name, const char* kind, const char* hex, void* /*ctx*/)
+{
+  static ocudulog::basic_logger& log = ocudulog::fetch_basic_logger("RRC");
+  log.info("PRESEC EVIDENCE {} {} {}", name, kind, hex);
+}
+
 void presec::set_log_pdus(bool on)
 {
   g_presec_log_pdus = on;
+  presec_set_evidence_cb(on ? presec_gnb_evidence : nullptr, nullptr);
 }
 
 bool presec::log_pdus()

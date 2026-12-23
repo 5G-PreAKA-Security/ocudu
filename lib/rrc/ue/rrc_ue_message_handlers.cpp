@@ -401,7 +401,12 @@ void rrc_ue_impl::handle_ul_info_transfer(const ul_info_transfer_ies_s& ul_info_
       on_ue_release_required(ngap_cause_radio_network_t::unspecified);
       return;
     }
-    logger.log_debug("PRESEC UL_INFO_MAC OK");
+    // info level only in PDU-logging (evidence) runs; the timing runs keep the debug line (not logged)
+    if (presec::log_pdus()) {
+      logger.log_info("PRESEC UL_INFO_MAC OK");
+    } else {
+      logger.log_debug("PRESEC UL_INFO_MAC OK");
+    }
   }
 
   cu_cp_ul_nas_transport ul_nas_msg      = {};
@@ -459,7 +464,11 @@ void rrc_ue_impl::handle_dl_nas_transport_message(byte_buffer nas_pdu)
       on_ue_release_required(ngap_cause_radio_network_t::unspecified);
       return;
     }
-    logger.log_debug("PRESEC DL_INFO_MAC OK");
+    if (presec::log_pdus()) {
+      logger.log_info("PRESEC DL_INFO_MAC OK");
+    } else {
+      logger.log_debug("PRESEC DL_INFO_MAC OK");
+    }
   }
 
   if (context.pdcp_manager.has_srb(srb_id_t::srb2)) {

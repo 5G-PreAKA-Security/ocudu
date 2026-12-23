@@ -109,6 +109,8 @@ bool presec_rrc::verify_rrc_setup_complete(rrc_ue_context_t&                    
                 0 &&
             presec_th0(&cell, rnti, p.ue_rrc_id, th0.data()) == 0 &&
             presec_th_next(m0.data(), m0.size(), th0.data(), th1.data()) == 0 &&
+            // evidence line (presec.log_pdus only; a no-op otherwise)
+            (presec_evidence_value("TH1_RRC", th1.data(), th1.size()), true) &&
             presec_rrc_complete_tag(kpreas.data(),
                                     rnti,
                                     p.ue_rrc_id,

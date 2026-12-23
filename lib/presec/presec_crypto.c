@@ -259,6 +259,45 @@ out:
  * 3.x, so they are avoided. Correctness is checked by the test vectors.
  */
 
+/* ---- evidence lines (see presec_crypto.h) ---- */
+static presec_evidence_cb_t presec_evidence_cb = NULL;
+static void *presec_evidence_ctx = NULL;
+
+void presec_set_evidence_cb(presec_evidence_cb_t cb, void *ctx)
+{
+  presec_evidence_cb = cb;
+  presec_evidence_ctx = ctx;
+}
+
+int presec_evidence_on(void)
+{
+  return presec_evidence_cb != NULL;
+}
+
+void presec_evidence_value(const char *name, const uint8_t *v, size_t len)
+{
+  char hex[2 * 64 + 1];
+  if (!presec_evidence_cb || !v || len > 64)
+    return;
+  presec_hex_encode(v, len, hex);
+  presec_evidence_cb(name, "value", hex, presec_evidence_ctx);
+}
+
+void presec_evidence_key(const char *name, const uint8_t *k, size_t len)
+{
+  uint8_t h[PRESEC_HASH_LEN];
+  unsigned int h_len = 0;
+  char hex[2 * 8 + 1];
+  if (!presec_evidence_cb || !k)
+    return;
+  /* plain EVP, not presec_hash(): no timing / cycle callback for the evidence fingerprint */
+  if (EVP_Digest(k, len, h, &h_len, EVP_sha256(), NULL) != 1 || h_len != PRESEC_HASH_LEN)
+    return;
+  presec_hex_encode(h, 8, hex);
+  presec_cleanse(h, sizeof(h));
+  presec_evidence_cb(name, "fp", hex, presec_evidence_ctx);
+}
+
 int presec_hash(const uint8_t *msg, size_t len, uint8_t out[PRESEC_HASH_LEN])
 {
   unsigned int out_len = 0;

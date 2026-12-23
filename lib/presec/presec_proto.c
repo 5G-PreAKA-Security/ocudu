@@ -155,7 +155,12 @@ int presec_kpreas(const uint8_t dh_rrc[PRESEC_KEY_LEN],
   presec_enc_add_str(&info, "KpreAS");
   presec_enc_pair(&info, pk_ue_eph_rrc, nonce_ue_rrc);
   presec_enc_pair(&info, pk_gnb_eph_rrc, nonce_gnb_rrc);
-  return presec_kdf_enc(dh_rrc, &info, kpreas);
+  {
+    int rc = presec_kdf_enc(dh_rrc, &info, kpreas);
+    if (rc == 0)
+      presec_evidence_key("KpreAS", kpreas, PRESEC_KEY_LEN); /* evidence line (PDU-logging runs only) */
+    return rc;
+  }
 }
 
 int presec_th0(const presec_cell_t *cell, uint16_t rnti, uint64_t ue_rrc_id, uint8_t th0[PRESEC_HASH_LEN])
@@ -165,7 +170,12 @@ int presec_th0(const presec_cell_t *cell, uint16_t rnti, uint64_t ue_rrc_id, uin
   presec_enc_cell(&e, cell, 0);
   presec_enc_add_uint(&e, rnti, PRESEC_W_RNTI);
   presec_enc_add_uint(&e, ue_rrc_id, PRESEC_W_UE_RRC_ID);
-  return presec_hash_enc(&e, th0);
+  {
+    int rc = presec_hash_enc(&e, th0);
+    if (rc == 0)
+      presec_evidence_value("TH0", th0, PRESEC_HASH_LEN); /* evidence line (PDU-logging runs only) */
+    return rc;
+  }
 }
 
 int presec_th_next(const uint8_t *m, size_t m_len, const uint8_t th_prev[PRESEC_HASH_LEN],
@@ -238,7 +248,12 @@ int presec_kprenas(const uint8_t dh_nas[PRESEC_KEY_LEN], const uint8_t th1[PRESE
   presec_enc_add(&info, th1, PRESEC_HASH_LEN);
   presec_enc_pair(&info, pk_ue_eph_nas, nonce_ue_nas);
   presec_enc_pair(&info, pk_amf_eph_nas, nonce_amf_nas);
-  return presec_kdf_enc(dh_nas, &info, kprenas);
+  {
+    int rc = presec_kdf_enc(dh_nas, &info, kprenas);
+    if (rc == 0)
+      presec_evidence_key("KpreNAS", kprenas, PRESEC_KEY_LEN); /* evidence line (PDU-logging runs only) */
+    return rc;
+  }
 }
 
 static void presec_enc_bootstrap(presec_enc_t *e, const uint8_t *pk_ue, const uint8_t *n_ue, const uint8_t *pk_amf,
@@ -295,7 +310,12 @@ int presec_aka_binding(const uint8_t kseaf[PRESEC_KEY_LEN], uint32_t tac, uint8_
   presec_enc_init(&info);
   presec_enc_add_str(&info, "NAS-Continuity-Binding");
   presec_enc_add_uint(&info, tac, PRESEC_W_TAC);
-  return presec_kdf_enc(kseaf, &info, out);
+  {
+    int rc = presec_kdf_enc(kseaf, &info, out);
+    if (rc == 0)
+      presec_evidence_key("AKA_Binding", out, PRESEC_KEY_LEN); /* evidence line (PDU-logging runs only) */
+    return rc;
+  }
 }
 
 int presec_ck_nas0(const uint8_t kprenas[PRESEC_KEY_LEN], const uint8_t aka_binding[PRESEC_KEY_LEN],
@@ -306,7 +326,12 @@ int presec_ck_nas0(const uint8_t kprenas[PRESEC_KEY_LEN], const uint8_t aka_bind
   presec_enc_add_str(&info, "NAS-Continuity");
   presec_enc_add(&info, aka_binding, PRESEC_KEY_LEN);
   presec_enc_add(&info, th6, PRESEC_HASH_LEN);
-  return presec_kdf_enc(kprenas, &info, ck_nas0);
+  {
+    int rc = presec_kdf_enc(kprenas, &info, ck_nas0);
+    if (rc == 0)
+      presec_evidence_key("CK_NAS_0", ck_nas0, PRESEC_KEY_LEN); /* evidence line (PDU-logging runs only) */
+    return rc;
+  }
 }
 
 int presec_fingerprint(const uint8_t key[PRESEC_KEY_LEN], char out[PRESEC_FP_HEX_LEN + 1])

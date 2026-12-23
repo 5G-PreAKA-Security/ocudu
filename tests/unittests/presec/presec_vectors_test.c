@@ -30,6 +30,18 @@ static void ex_cb(const char *name, uint64_t ns, int64_t cycles, int64_t instr, 
     g_ex_bad++;
 }
 
+/* evidence lines: the last report */
+static int g_ev_calls;
+static char g_ev_name[32], g_ev_kind[8], g_ev_hex[129];
+static void ev_cb(const char *name, const char *kind, const char *hex, void *ctx)
+{
+  (void)ctx;
+  g_ev_calls++;
+  snprintf(g_ev_name, sizeof(g_ev_name), "%s", name);
+  snprintf(g_ev_kind, sizeof(g_ev_kind), "%s", kind);
+  snprintf(g_ev_hex, sizeof(g_ev_hex), "%s", hex);
+}
+
 static void check_bytes(const char *name, const uint8_t *got, const uint8_t *exp, size_t len)
 {
   checks++;
@@ -345,6 +357,38 @@ int main(void)
     presec_set_timing_cb(NULL, NULL);
     presec_hash((const uint8_t *)"x", 1, h);
     check_true("timing hooks off", g_plain_calls == 1 && g_ex_calls == 2);
+  }
+
+  /* evidence lines (PDU-logging runs): off by default; values and fingerprints as specified; the
+   * fingerprint hash is not timed; the derivations report by name */
+  {
+    uint8_t k[32], t[32];
+    char hx[65];
+    int plain0;
+    g_ev_calls = 0;
+    check_true("evidence off by default", !presec_evidence_on());
+    presec_kpreas(PV_dh_rrc, PV_pk_ue_eph_rrc, PV_nonce_ue_rrc, PV_pk_gnb_eph_rrc, PV_nonce_gnb_rrc, k);
+    check_true("evidence off: no report", g_ev_calls == 0);
+    presec_set_evidence_cb(ev_cb, NULL);
+    presec_set_timing_cb(plain_cb, NULL);
+    plain0 = g_plain_calls;
+    presec_evidence_key("K", PV_kpreas, 32);
+    presec_fingerprint(PV_kpreas, fp);
+    check_true("evidence fp = presec_fingerprint", g_ev_calls == 1 && !strcmp(g_ev_kind, "fp") && !strcmp(g_ev_hex, fp));
+    check_true("evidence fp not timed", g_plain_calls == plain0 + 1); /* +1: presec_fingerprint itself */
+    presec_set_timing_cb(NULL, NULL);
+    presec_kpreas(PV_dh_rrc, PV_pk_ue_eph_rrc, PV_nonce_ue_rrc, PV_pk_gnb_eph_rrc, PV_nonce_gnb_rrc, k);
+    check_true("evidence KpreAS", !strcmp(g_ev_name, "KpreAS") && !strcmp(g_ev_hex, fp));
+    presec_th0(&cell, rnti, ue_rrc_id, t);
+    presec_hex_encode(PV_th0, 32, hx);
+    check_true("evidence TH0 value", !strcmp(g_ev_name, "TH0") && !strcmp(g_ev_kind, "value") && !strcmp(g_ev_hex, hx));
+    presec_ck_nas0(PV_kprenas, PV_aka_binding, PV_th6, k);
+    presec_fingerprint(PV_ck_nas_0, fp);
+    check_true("evidence CK_NAS_0", !strcmp(g_ev_name, "CK_NAS_0") && !strcmp(g_ev_hex, fp));
+    presec_set_evidence_cb(NULL, NULL);
+    g_ev_calls = 0;
+    presec_th0(&cell, rnti, ue_rrc_id, t);
+    check_true("evidence off again", g_ev_calls == 0 && !presec_evidence_on());
   }
 
   printf("%d/%d checks passed\n", checks - failures, checks);
